@@ -1,8 +1,19 @@
+import dns from "node:dns";
 import { MongoClient, type Db, type MongoClientOptions } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
 if (!uri) {
   throw new Error("MONGODB_URI is not set. Add it to .env.local.");
+}
+
+/**
+ * Atlas "mongodb+srv://" addresses need an SRV lookup. Some home/ISP routers
+ * can't answer those, so locally the cluster looks like it doesn't exist
+ * (querySrv ENOTFOUND). In dev only, ask Google / Cloudflare DNS instead.
+ * Vercel's DNS works fine, so production is untouched.
+ */
+if (process.env.NODE_ENV === "development") {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
 }
 
 /**

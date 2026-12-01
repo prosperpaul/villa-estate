@@ -25,7 +25,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable} h-full`}>
+    // suppressHydrationWarning: browser extensions (e.g. QuillBot) add attributes to <html>
+    // before React loads; this only silences that one tag, not real errors inside the page.
+    <html lang="en" className={`${sans.variable} ${display.variable} h-full`} suppressHydrationWarning>
       <body className="min-h-full bg-bg text-fg antialiased">{children}</body>
     </html>
   );

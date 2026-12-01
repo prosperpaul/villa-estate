@@ -59,6 +59,11 @@
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
 
+  /* Home page only (landing redesign): soft shadows. It uses the site colours above.
+     Prefixed hv- so the "flat system" shadow reset below doesn't switch them off. */
+  --shadow-hv-floating: 0 20px 45px -12px rgba(30, 25, 22, 0.12);
+  --shadow-hv-card: 0 10px 30px -8px rgba(30, 25, 22, 0.08);
+
   /* Architectural corners: nothing softer than 8px.
      Overriding the larger Tailwind sizes means existing
      rounded-2xl / rounded-3xl classes snap to the new rule. */

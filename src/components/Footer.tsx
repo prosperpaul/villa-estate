@@ -2,9 +2,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import Icon from "./Icon";
 import MobileTabBar from "./MobileTabBar";
-
-// TODO: replace with the real WhatsApp business number (digits only, with country code)
-const WHATSAPP = "2348000000000";
+import { WHATSAPP, OFFICES } from "@/lib/contact";
 
 const cols = [
   {
@@ -25,7 +23,7 @@ const cols = [
       { label: "Our agents", href: "/agents" },
       { label: "The Haven journal", href: "/journal" },
       { label: "Diaspora buying guide", href: "/journal" },
-      { label: "Fraud & impersonation warning", href: "/#list-property" },
+      { label: "Report fraud or impersonation", href: "/#contact" },
     ],
   },
 ];
@@ -44,8 +42,9 @@ export default function Footer() {
             </p>
             <div className="pt-1.5 text-[13px] leading-5 text-fg-muted">
               <p className="eyebrow pb-1">Offices</p>
-              <p>Ikoyi, Lagos</p>
-              <p>Maitama, Abuja</p>
+              {OFFICES.map((o) => (
+                <p key={o}>{o}</p>
+              ))}
             </div>
           </div>
 
