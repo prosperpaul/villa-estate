@@ -15,6 +15,11 @@ import { getDb } from "./mongo";
 
 export type UserRole = "owner" | "admin" | "editor" | "member";
 
+/** What kind of client signed up. This is NOT a permission: everyone who
+ *  self-registers is a "member" role regardless of account type. */
+export const ACCOUNT_TYPES = ["buyer", "agent", "landlord"] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
 export type StudioUser = {
   id: string;
   name: string;
@@ -56,6 +61,7 @@ export async function register(
   email: string,
   password: string,
   role: UserRole = "member",
+  accountType: AccountType = "buyer",
 ): Promise<{ ok: true; user: StudioUser } | { ok: false; error: string }> {
   const cleanName = name.trim();
   const normalizedEmail = email.trim().toLowerCase();
@@ -88,6 +94,7 @@ export async function register(
     email: normalizedEmail,
     initials,
     role,
+    accountType: ACCOUNT_TYPES.includes(accountType) ? accountType : "buyer",
     passwordHash,
     createdAt: new Date(),
   });

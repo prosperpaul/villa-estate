@@ -5,7 +5,7 @@ import Logo from "@/components/Logo";
 import { getSession, isStudio } from "@/lib/auth";
 import StudioSignUpForm from "./StudioSignUpForm";
 
-export const metadata = { title: "Join the studio — Vila Estate" };
+export const metadata = { title: "Join the studio, Haven Properties" };
 
 export default async function StudioSignUpPage() {
   const session = await getSession();
@@ -44,7 +44,7 @@ export default async function StudioSignUpPage() {
         </div>
 
         <div className="container-x py-6 text-xs text-fg-subtle">
-          © {new Date().getFullYear()} Vila Estate · All rights reserved.
+          © {new Date().getFullYear()} Haven Properties · All rights reserved.
         </div>
       </div>
 

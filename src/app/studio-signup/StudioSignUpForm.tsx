@@ -32,7 +32,7 @@ export default function StudioSignUpForm() {
           type="email"
           autoComplete="email"
           required
-          placeholder="you@vilaestate.co"
+          placeholder="you@example.com"
           className="input"
         />
       </label>
@@ -48,6 +48,20 @@ export default function StudioSignUpForm() {
           required
           minLength={6}
           placeholder="At least 6 characters"
+          className="input"
+        />
+      </label>
+
+      <label className="block">
+        <div className="mb-1.5 text-xs font-medium uppercase tracking-wider text-fg-subtle">
+          Studio invite code
+        </div>
+        <input
+          name="inviteCode"
+          type="password"
+          autoComplete="off"
+          required
+          placeholder="Ask an owner for the code"
           className="input"
         />
       </label>
