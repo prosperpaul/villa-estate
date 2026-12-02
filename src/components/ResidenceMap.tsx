@@ -56,7 +56,7 @@ export default function ResidenceMap({
         style={{
           // Hairline survey grid
           backgroundImage:
-            "linear-gradient(#e2d9cc 1px, transparent 1px), linear-gradient(90deg, #e2d9cc 1px, transparent 1px)",
+            "linear-gradient(#e8dacb 1px, transparent 1px), linear-gradient(90deg, #e8dacb 1px, transparent 1px)",
           backgroundSize: "48px 48px",
         }}
       >

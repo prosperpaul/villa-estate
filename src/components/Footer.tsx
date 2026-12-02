@@ -4,55 +4,46 @@ import Icon from "./Icon";
 import MobileTabBar from "./MobileTabBar";
 import { WHATSAPP, OFFICES } from "@/lib/contact";
 
+// The one site footer. Every public page renders <Footer />.
 const cols = [
   {
-    title: "Portfolios",
+    title: "Explore",
     links: [
       { label: "All residences", href: "/residences" },
-      { label: "Properties in Ikoyi", href: "/residences?region=Ikoyi" },
-      { label: "Lekki Phase 1 rentals", href: "/residences?region=Lekki" },
-      { label: "Maitama homes", href: "/residences?region=Maitama" },
-      { label: "Victoria Island suites", href: "/residences?region=Victoria%20Island" },
+      { label: "Homes to buy", href: "/residences?intent=buy" },
+      { label: "Homes to rent", href: "/residences?intent=rent" },
+      { label: "Land", href: "/residences?intent=land" },
       { label: "Saved residences", href: "/saved" },
     ],
   },
   {
-    title: "Trust & verification",
+    title: "Company",
     links: [
       { label: "About Haven", href: "/about" },
       { label: "Our agents", href: "/agents" },
+      { label: "Mortgage calculator", href: "/mortgage" },
       { label: "The Haven journal", href: "/journal" },
-      { label: "Diaspora buying guide", href: "/journal" },
-      { label: "Report fraud or impersonation", href: "/#contact" },
+      { label: "List your property", href: "/list-property" },
     ],
   },
 ];
 
 export default function Footer() {
   return (
-    <footer id="contact" className="scroll-mt-20 border-t border-border bg-surface pb-28 pt-[4.5rem] lg:pb-10">
+    <footer id="contact" className="scroll-mt-20 border-t border-border bg-sand pb-28 pt-16 lg:pb-10">
       <div className="container-x">
-        <div className="grid grid-cols-1 gap-10 border-b border-border pb-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Brand + offices */}
-          <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-4">
             <Logo />
-            <p className="text-[13px] leading-5 text-fg-muted">
-              A verified property platform for premier Nigerian real estate. Legal certainty for
-              buyers, renters and the diaspora.
+            <p className="max-w-xs text-sm leading-relaxed text-fg-muted">
+              Verified homes, land and investment properties across Lagos, Abuja and Port Harcourt.
             </p>
-            <div className="pt-1.5 text-[13px] leading-5 text-fg-muted">
-              <p className="eyebrow pb-1">Offices</p>
-              {OFFICES.map((o) => (
-                <p key={o}>{o}</p>
-              ))}
-            </div>
           </div>
 
-          {/* Link columns */}
           {cols.map((c) => (
             <div key={c.title} className="flex flex-col gap-3">
-              <h3 className="text-[14px] font-semibold uppercase leading-5 tracking-[0.04em] text-fg">{c.title}</h3>
-              <ul className="flex flex-col gap-1.5 text-fg-muted">
+              <h3 className="text-sm font-bold text-fg">{c.title}</h3>
+              <ul className="flex flex-col gap-2 text-sm text-fg-muted">
                 {c.links.map((l) => (
                   <li key={l.label}>
                     <Link href={l.href} className="transition-colors hover:text-brand">
@@ -64,42 +55,37 @@ export default function Footer() {
             </div>
           ))}
 
-          {/* Concierge + newsletter */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-[14px] font-semibold uppercase leading-5 tracking-[0.04em] text-fg">Direct concierge</h3>
-            <p className="text-[13px] leading-5 text-fg-muted">
-              Speak to an accredited partner on our private advisory line.
-            </p>
+            <h3 className="text-sm font-bold text-fg">Contact</h3>
+            <ul className="flex flex-col gap-2 text-sm text-fg-muted">
+              {OFFICES.map((o) => (
+                <li key={o} className="flex items-center gap-2">
+                  <Icon name="pin" className="h-4 w-4 shrink-0" />
+                  {o}
+                </li>
+              ))}
+            </ul>
             <a
               href={`https://wa.me/${WHATSAPP}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-secondary w-fit !px-4 !py-2.5 text-[12px]"
+              className="btn btn-primary mt-1 w-fit !px-5 !py-2.5"
             >
-              <Icon name="chat" className="h-4 w-4 text-verified" />
-              WhatsApp private desk
+              <Icon name="chat" className="h-4 w-4" />
+              WhatsApp us
             </a>
-
-            <div className="flex flex-col gap-1.5 pt-1.5">
-              <span className="eyebrow">The Haven Gazette</span>
-              <p className="text-[13px] leading-5 text-fg-muted">
-                A monthly letter on Nigerian property, yields and architecture.
-              </p>
-              <form className="flex items-center gap-2">
-                <label htmlFor="footer-email" className="sr-only">Email address</label>
-                <input id="footer-email" type="email" placeholder="Your email address" className="input !py-2 text-[13px]" />
-                <button type="submit" className="btn btn-primary shrink-0 !px-4 !py-2 text-[12px]">Join</button>
-              </form>
-            </div>
+            <p className="pt-1 text-xs leading-5 text-fg-muted">
+              Never pay inspection fees upfront or into a personal account. Report anything
+              suspicious to us on WhatsApp.
+            </p>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-3 pt-5 text-[13px] leading-5 text-fg-muted md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-border/80 pt-6 text-xs text-fg-muted md:flex-row">
           <p>© {new Date().getFullYear()} Haven Properties Limited. All rights reserved.</p>
-          <div className="flex items-center gap-5 text-[11px] font-semibold uppercase tracking-[0.08em]">
+          <div className="flex items-center gap-5 font-semibold">
             <Link href="#" className="transition-colors hover:text-brand">Privacy</Link>
             <Link href="#" className="transition-colors hover:text-brand">Terms</Link>
-            <Link href="#" className="transition-colors hover:text-brand">Regulatory filings</Link>
           </div>
         </div>
       </div>
