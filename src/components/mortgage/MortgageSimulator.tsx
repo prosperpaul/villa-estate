@@ -262,11 +262,11 @@ function Line({ k, v, dot, accent, muted }: { k: string; v: string; dot?: string
 function Donut({ share }: { share: number }) {
   return (
     <svg viewBox="0 0 36 36" className="h-24 w-24 shrink-0" role="img" aria-label={`Interest is ${share.toFixed(1)}% of total repaid`}>
-      <circle cx="18" cy="18" r="15.915" fill="none" stroke="#3a2a20" strokeWidth="4" />
+      <circle cx="18" cy="18" r="15.915" fill="none" stroke="#161412" strokeWidth="4" />
       {/* rotate(-90) so the interest arc starts at 12 o'clock */}
       <circle cx="18" cy="18" r="15.915" fill="none" stroke="#b5471f" strokeWidth="4"
         strokeDasharray={`${share} ${100 - share}`} transform="rotate(-90 18 18)" />
-      <text x="18" y="17" textAnchor="middle" fill="#75655a" style={{ fontSize: "3.6px", letterSpacing: "0.08em" }}>INTEREST</text>
+      <text x="18" y="17" textAnchor="middle" fill="#57423b" style={{ fontSize: "3.6px", letterSpacing: "0.08em" }}>INTEREST</text>
       <text x="18" y="22.5" textAnchor="middle" fill="#b5471f" style={{ fontSize: "5.5px", fontWeight: 600 }}>
         {share.toFixed(1)}%
       </text>

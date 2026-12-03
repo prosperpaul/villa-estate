@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 // Colours the phone's browser bar to match the site
 export const viewport: Viewport = {
-  themeColor: "#fbf4ec",
+  themeColor: "#f6f1e9",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

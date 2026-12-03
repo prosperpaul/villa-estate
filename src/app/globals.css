@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
 /* =========================================================
-   Haven design tokens: warm cream, deep brown, soft tan.
-   Every page and component reads colours from these variables,
-   so changing a value here re-skins the whole site at once.
+   Haven design tokens: warm cream, deep ink, terracotta orange
+   (the original Haven palette). Every page and component reads
+   colours from these variables, so changing a value here
+   re-skins the whole site at once.
    ========================================================= */
 :root {
   /* Surfaces */
-  --bg: #fbf4ec;          /* Warm cream, the page canvas */
-  --surface: #fffaf4;     /* lifted cream: panels, inputs, cards */
-  --surface-2: #efe3d6;   /* Soft tan: feature cards, chips, filter bars, hovers */
+  --bg: #f6f1e9;          /* Warm cream, the page canvas */
+  --surface: #fbf7f1;     /* slightly lifted cream: panels, inputs, cards */
+  --surface-2: #e9dfd0;   /* Sand: feature cards, chips, filter bars, hovers */
 
   /* Ink */
-  --fg: #3a2a20;          /* Dark brown text */
-  --fg-muted: #75655a;    /* muted brown-grey body copy */
-  --fg-subtle: #8a786b;   /* metadata, placeholders */
+  --fg: #161412;          /* Deep ink text */
+  --fg-muted: #57423b;    /* warm secondary text */
+  --fg-subtle: #8b716a;   /* metadata, placeholders */
 
   /* Lines */
-  --border: #e8dacb;
-  --border-strong: #4a3426;
+  --border: #e2d9cc;      /* Pale hairline */
+  --border-strong: #161412;
 
   /* Brand, terracotta orange: primary buttons, links, highlights, nav CTA */
   --brand: #b5471f;
@@ -66,14 +67,14 @@
   --radius-3xl: 24px;
 
   /* Soft, warm shadows */
-  --shadow-sm: 0 1px 2px rgba(74, 52, 38, 0.06);
-  --shadow: 0 4px 14px -4px rgba(74, 52, 38, 0.1);
-  --shadow-md: 0 8px 24px -8px rgba(74, 52, 38, 0.12);
-  --shadow-lg: 0 16px 40px -12px rgba(74, 52, 38, 0.14);
-  --shadow-xl: 0 24px 56px -16px rgba(74, 52, 38, 0.16);
-  --shadow-2xl: 0 32px 72px -20px rgba(74, 52, 38, 0.2);
-  --shadow-card: 0 10px 30px -8px rgba(74, 52, 38, 0.1);
-  --shadow-floating: 0 20px 45px -12px rgba(74, 52, 38, 0.16);
+  --shadow-sm: 0 1px 2px rgba(22, 20, 18, 0.06);
+  --shadow: 0 4px 14px -4px rgba(22, 20, 18, 0.1);
+  --shadow-md: 0 8px 24px -8px rgba(22, 20, 18, 0.12);
+  --shadow-lg: 0 16px 40px -12px rgba(22, 20, 18, 0.14);
+  --shadow-xl: 0 24px 56px -16px rgba(22, 20, 18, 0.16);
+  --shadow-2xl: 0 32px 72px -20px rgba(22, 20, 18, 0.2);
+  --shadow-card: 0 10px 30px -8px rgba(22, 20, 18, 0.1);
+  --shadow-floating: 0 20px 45px -12px rgba(22, 20, 18, 0.16);
 }
 
 html {
@@ -290,8 +291,8 @@ input[type="radio"] { accent-color: var(--brand); }
   border: 1px solid var(--verified-line);
 }
 
-/* Modal backdrop: dark brown at 65% */
-.backdrop-ink { background: rgb(46 33 26 / 0.65); }
+/* Modal backdrop: deep ink at 65% */
+.backdrop-ink { background: rgb(22 20 18 / 0.65); }
 
 /* ---------- Range slider ---------- */
 input[type="range"] {
