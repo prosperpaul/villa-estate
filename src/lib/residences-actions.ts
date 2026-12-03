@@ -235,3 +235,60 @@ export async function setPublishedAction(slug: string, published: boolean): Prom
   revalidateAll(slug);
   return { ok: true };
 }
+
+const STATUSES: Residence["status"][] = ["Available", "Reserved", "In Confidence", "Sold"];
+
+/** Change the status of one or more listings (e.g. "Mark as Sold"). */
+export async function setStatusAction(slugs: string[], status: Residence["status"]): Promise<ActionResult> {
+  const denied = await requireStudio();
+  if (denied) return { ok: false, error: denied };
+  if (!STATUSES.includes(status)) return { ok: false, error: "Unknown status." };
+  const list = slugs.filter((s) => typeof s === "string" && s);
+  if (list.length === 0) return { ok: false, error: "Nothing selected." };
+  const db = await getDb();
+  await db.collection("residences").updateMany({ slug: { $in: list } }, { $set: { status, updatedAt: new Date() } });
+  list.forEach((s) => revalidateAll(s));
+  return { ok: true };
+}
+
+/** Show or hide several listings at once (bulk "Hide from site"). */
+export async function setPublishedManyAction(slugs: string[], published: boolean): Promise<ActionResult> {
+  const denied = await requireStudio();
+  if (denied) return { ok: false, error: denied };
+  const list = slugs.filter((s) => typeof s === "string" && s);
+  if (list.length === 0) return { ok: false, error: "Nothing selected." };
+  const db = await getDb();
+  await db.collection("residences").updateMany({ slug: { $in: list } }, { $set: { published, updatedAt: new Date() } });
+  list.forEach((s) => revalidateAll(s));
+  return { ok: true };
+}
+
+/**
+ * Copy a listing so a similar one can be added quickly. The copy is hidden
+ * (published: false) until it has been edited and published on purpose.
+ */
+export async function duplicateResidenceAction(slug: string): Promise<ActionResult<{ slug: string }>> {
+  const denied = await requireStudio();
+  if (denied) return { ok: false, error: denied };
+  const db = await getDb();
+  const original = await db.collection("residences").findOne({ slug });
+  if (!original) return { ok: false, error: "Residence not found." };
+
+  // Find a free slug: villa-aurelia-copy, villa-aurelia-copy-2, ...
+  let newSlug = `${slug}-copy`;
+  for (let n = 2; await db.collection("residences").findOne({ slug: newSlug }); n++) newSlug = `${slug}-copy-${n}`;
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { _id, ...rest } = original;
+  const now = new Date();
+  await db.collection("residences").insertOne({
+    ...rest,
+    slug: newSlug,
+    name: `${original.name} (copy)`,
+    published: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+  revalidateAll(newSlug);
+  return { ok: true, data: { slug: newSlug } };
+}

@@ -3,19 +3,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import { articles, getArticle } from "@/lib/articles";
-import { agents } from "@/lib/agents";
+import ShareButton from "@/components/ShareButton";
+import { listArticles, getArticle } from "@/lib/articles-store";
+import { listAgents } from "@/lib/agents-store";
 
-export function generateStaticParams() {
-  return articles.map((a) => ({ slug: a.slug }));
+export async function generateStaticParams() {
+  return (await listArticles()).map((a) => ({ slug: a.slug }));
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const a = getArticle(slug);
+  const a = await getArticle(slug);
   if (!a) return notFound();
-  const author = agents.find((ag) => ag.name === a.author);
-  const more = articles.filter((x) => x.slug !== a.slug).slice(0, 3);
+  const author = (await listAgents()).find((ag) => ag.name === a.author);
+  const more = (await listArticles()).filter((x) => x.slug !== a.slug).slice(0, 3);
 
   return (
     <>
@@ -61,16 +62,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               <span className="text-fg-subtle">·</span>
               <span className="text-fg-muted">{a.readingMinutes} min read</span>
               <div className="ml-auto flex items-center gap-2">
-                <button className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-fg-muted hover:bg-surface-2 hover:text-fg" aria-label="Share">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
-                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" />
-                  </svg>
-                </button>
-                <button className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-fg-muted hover:bg-surface-2 hover:text-fg" aria-label="Save">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
-                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                  </svg>
-                </button>
+                <ShareButton title={a.title} compact />
               </div>
             </div>
           </header>

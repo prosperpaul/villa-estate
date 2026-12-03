@@ -2,14 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import { articles } from "@/lib/articles";
+import { listArticles } from "@/lib/articles-store";
 
 export const metadata = {
   title: "Journal — Vila Estate",
   description: "Field notes, architects in conversation, and the occasional letter.",
 };
 
-export default function JournalPage() {
+export default async function JournalPage() {
+  const articles = await listArticles();
   const [lead, ...rest] = articles;
 
   return (

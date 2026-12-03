@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Icon from "@/components/Icon";
 import { getSession, isStudio } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
-import { agents } from "@/lib/agents";
+import { listAgents } from "@/lib/agents-store";
 import AuthForms from "./AuthForms";
 
 export const metadata = { title: "Sign in, Haven Properties" };
@@ -12,6 +12,7 @@ export const metadata = { title: "Sign in, Haven Properties" };
 type Props = { searchParams: Promise<{ next?: string; tab?: string }> };
 
 export default async function SignInPage({ searchParams }: Props) {
+  const agents = await listAgents();
   const { next: rawNext, tab } = await searchParams;
   // Only same-site paths are allowed as a destination (no open redirects)
   const next = safeNext(rawNext, "");

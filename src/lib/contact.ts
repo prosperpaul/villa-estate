@@ -1,5 +1,5 @@
 // Haven's public contact details, shared by every footer.
-// TODO: replace with the real WhatsApp business number (digits only, with country code)
-export const WHATSAPP = "2348000000000";
+// WhatsApp business number: digits only, country code first (0706 794 0416 -> 234 706 794 0416)
+export const WHATSAPP: string = "2347067940416";
 
 export const OFFICES = ["Ikoyi, Lagos", "Maitama, Abuja"];

@@ -3,6 +3,32 @@
 import { useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import AdminToolbar from "@/components/admin/AdminToolbar";
+import { updateInboxMessageAction } from "@/lib/inbox-actions";
+
+// Replies go out through the staff member's own email app (Gmail, Outlook…), so
+// they really reach the customer without needing an email-sending service.
+function mailto(to: string, subject: string, body: string) {
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+// Quick-reply templates: clicking one fills the reply box, ready to edit
+const templates = [
+  {
+    label: "Thank you",
+    text: (name: string) =>
+      `Dear ${name},\n\nThank you for contacting Haven Properties. We have received your enquiry and an advisor will be in touch shortly.\n\nKind regards,\nHaven Properties`,
+  },
+  {
+    label: "Schedule viewing",
+    text: (name: string) =>
+      `Dear ${name},\n\nWe would be glad to arrange a viewing. Could you share two or three dates and times that suit you? An agent will confirm the slot and meet you on site.\n\nKind regards,\nHaven Properties`,
+  },
+  {
+    label: "Send floor plans",
+    text: (name: string) =>
+      `Dear ${name},\n\nPlease find the floor plans attached. Let us know if you have any questions or would like to arrange a viewing.\n\nKind regards,\nHaven Properties`,
+  },
+];
 
 export type Msg = {
   id: string;
@@ -34,11 +60,17 @@ export default function InboxClient({ initial }: { initial: Msg[] }) {
   });
   const active = msgs.find((m) => m.id === activeId);
 
-  const setState = (id: string, state: Msg["state"]) =>
+  // Update the screen straight away, then save to the database in the background
+  const setState = (id: string, state: Msg["state"]) => {
     setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, state } : m)));
+    void updateInboxMessageAction(id, { state });
+  };
 
-  const toggleStar = (id: string) =>
-    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, starred: !m.starred } : m)));
+  const toggleStar = (id: string) => {
+    const starred = !msgs.find((m) => m.id === id)?.starred;
+    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, starred } : m)));
+    void updateInboxMessageAction(id, { starred });
+  };
 
   return (
     <AdminShell breadcrumb="Inbox">
@@ -77,7 +109,7 @@ export default function InboxClient({ initial }: { initial: Msg[] }) {
               );
             })}
           </ul>
-          <button className="btn btn-primary mt-4 w-full text-sm">+ Compose</button>
+          <a href="mailto:" className="btn btn-primary mt-4 w-full text-sm">+ Compose</a>
         </nav>
 
         {/* List */}
@@ -145,11 +177,21 @@ export default function InboxClient({ initial }: { initial: Msg[] }) {
                       <path d="M3 3h18v5H3zM5 8v13h14V8M9 12h6" />
                     </svg>
                   </IconBtn>
-                  <IconBtn label="Forward">
+                  {/* Forward: opens a new email with this message copied in; you type the recipient */}
+                  <a
+                    href={mailto(
+                      "",
+                      `Fwd: ${active.subject}`,
+                      `From: ${active.from} <${active.email}>\nDate: ${active.date}\n\n${active.body}`,
+                    )}
+                    aria-label="Forward"
+                    title="Forward"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-muted transition hover:bg-surface-2 hover:text-fg"
+                  >
                     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
                       <path d="M15 17l5-5-5-5M4 17v-2a4 4 0 0 1 4-4h12" />
                     </svg>
-                  </IconBtn>
+                  </a>
                 </div>
               </header>
 
@@ -170,20 +212,30 @@ export default function InboxClient({ initial }: { initial: Msg[] }) {
                 <div className="mt-3 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs text-fg-muted">
                     <span>Templates:</span>
-                    <button className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg">Thank you</button>
-                    <button className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg">Schedule viewing</button>
-                    <button className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg">Send floor plans</button>
+                    {templates.map((t) => (
+                      <button
+                        key={t.label}
+                        type="button"
+                        onClick={() => setReply(t.text(active.from))}
+                        className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg"
+                      >
+                        {t.label}
+                      </button>
+                    ))}
                   </div>
-                  <button
-                    onClick={() => {
+                  {/* Opens your email app with everything filled in; press Send there */}
+                  <a
+                    href={reply.trim() ? mailto(active.email, `Re: ${active.subject}`, reply) : undefined}
+                    onClick={(e) => {
+                      if (!reply.trim()) return e.preventDefault();
                       setState(active.id, "Replied");
                       setReply("");
                     }}
-                    className="btn btn-primary text-sm"
-                    disabled={!reply.trim()}
+                    aria-disabled={!reply.trim()}
+                    className={`btn btn-primary text-sm ${reply.trim() ? "" : "pointer-events-none opacity-50"}`}
                   >
-                    Send reply →
-                  </button>
+                    Reply by email →
+                  </a>
                 </div>
               </div>
             </>

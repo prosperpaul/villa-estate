@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import type { Agent } from "@/lib/agents";
+import { saveAgentAction, setAgentArchivedAction } from "@/lib/agents-actions";
 
-const roles = ["Founding Partner", "Partner", "Partner, Iberia", "Partner, Italy", "Partner, North Africa", "Associate", "Associate, British Isles"];
+const baseRoles = ["Managing Partner", "Partner", "Senior Agent", "Agent", "Associate", "Letting Agent", "Land Specialist"];
 
 export default function AgentForm({ mode, initial }: { mode: "new" | "edit"; initial?: Partial<Agent> }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  // Keep an agent's existing role selectable even if it isn't in the standard list
+  const roles = initial?.role && !baseRoles.includes(initial.role) ? [initial.role, ...baseRoles] : baseRoles;
   const [name, setName] = useState(initial?.name ?? "");
-  const [role, setRole] = useState(initial?.role ?? "Associate");
+  const [role, setRole] = useState(initial?.role ?? "Agent");
   const [basedIn, setBasedIn] = useState(initial?.basedIn ?? "");
   const [email, setEmail] = useState(initial?.email ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? "");
@@ -21,10 +28,45 @@ export default function AgentForm({ mode, initial }: { mode: "new" | "edit"; ini
 
   const [saved, setSaved] = useState(false);
 
+  const commaList = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+
+  // Save to MongoDB. A new agent then opens in edit mode at their own URL.
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    setError(null);
+    startTransition(async () => {
+      const res = await saveAgentAction(mode === "edit" ? initial?.slug ?? null : null, {
+        name,
+        role,
+        basedIn,
+        email,
+        phone,
+        joined: joined === "" ? new Date().getFullYear() : joined,
+        languages: commaList(languages),
+        letter,
+        bio: bio.split(/\n\s*\n/),
+        expertise: commaList(expertise),
+        initials,
+      });
+      if (!res.ok) return setError(res.error);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+      if (mode === "new") router.push(`/admin/agents/${res.slug}/edit`);
+      else router.refresh();
+    });
+  };
+
+  // Archive hides the agent from the public site; Restore brings them back
+  const toggleArchived = () => {
+    if (!initial?.slug) return;
+    const archive = !initial.archived;
+    if (archive && !window.confirm(`Hide ${initial.name} from the public site? You can restore them later.`)) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await setAgentArchivedAction(initial.slug!, archive);
+      if (!res.ok) return setError(res.error);
+      router.refresh();
+    });
   };
 
   return (
@@ -93,13 +135,19 @@ export default function AgentForm({ mode, initial }: { mode: "new" | "edit"; ini
         </Section>
 
         <div className="space-y-2">
-          <button type="submit" className="btn btn-primary w-full">
-            {mode === "edit" ? "Save changes" : "Add agent"}
+          {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <button type="submit" disabled={pending} className="btn btn-primary w-full disabled:opacity-60">
+            {pending ? "Saving…" : mode === "edit" ? "Save changes" : "Add agent"}
           </button>
           <Link href="/admin/agents" className="btn btn-secondary w-full">Cancel</Link>
           {mode === "edit" && (
-            <button type="button" className="btn w-full text-sm text-red-600 hover:underline">
-              Archive agent
+            <button
+              type="button"
+              onClick={toggleArchived}
+              disabled={pending}
+              className={`btn w-full text-sm hover:underline disabled:opacity-60 ${initial?.archived ? "text-brand" : "text-red-600"}`}
+            >
+              {initial?.archived ? "Restore agent to the site" : "Archive agent"}
             </button>
           )}
         </div>

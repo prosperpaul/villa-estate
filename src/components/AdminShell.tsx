@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import Logo from "./Logo";
 import { useSession } from "./SessionProvider";
@@ -14,7 +14,7 @@ const navGroups = [
       { label: "Overview", href: "/admin", icon: "grid" },
       { label: "Residences", href: "/admin/residences", icon: "home" },
       { label: "Agents", href: "/admin/agents", icon: "users" },
-      { label: "Inbox", href: "/admin/inbox", icon: "mail", badge: 4 },
+      { label: "Inbox", href: "/admin/inbox", icon: "mail" },
     ],
   },
   {
@@ -45,6 +45,14 @@ const icons: Record<string, string> = {
 
 export default function AdminShell({ children, breadcrumb }: { children: React.ReactNode; breadcrumb: string }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Top-bar search: opens the residences list filtered by what was typed
+  const search = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    router.push(q ? `/admin/residences?q=${encodeURIComponent(q)}` : "/admin/residences");
+  };
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const user = useSession();
@@ -85,11 +93,6 @@ export default function AdminShell({ children, breadcrumb }: { children: React.R
                           <path d={icons[it.icon] || icons.grid} />
                         </svg>
                         <span className="flex-1">{it.label}</span>
-                        {"badge" in it && it.badge ? (
-                          <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-medium text-white">
-                            {it.badge}
-                          </span>
-                        ) : null}
                       </Link>
                     </li>
                   );
@@ -179,25 +182,35 @@ export default function AdminShell({ children, breadcrumb }: { children: React.R
           </div>
 
           <div className="hidden flex-1 items-center md:flex md:max-w-md md:mx-auto">
-            <label className="relative w-full">
+            <form role="search" onSubmit={search} className="relative w-full">
+              <label htmlFor="admin-search" className="sr-only">Search residences</label>
               <svg viewBox="0 0 24 24" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M21 21l-4.3-4.3" />
               </svg>
               <input
-                placeholder="Search residences, agents, inbox… (⌘ K)"
+                id="admin-search"
+                name="q"
+                type="search"
+                placeholder="Search residences by name, town or architect, then press Enter"
                 className="w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-sm placeholder:text-fg-subtle focus:border-brand focus:outline-none"
               />
-            </label>
+            </form>
           </div>
 
           <div className="flex items-center gap-2">
-            <button className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-fg-muted hover:bg-surface-2 hover:text-fg">
+            {/* Bell: new enquiries land in the inbox */}
+            <Link
+              href="/admin/inbox"
+              aria-label="Inbox"
+              title="Inbox"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-fg-muted hover:bg-surface-2 hover:text-fg"
+            >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
               </svg>
-            </button>
-            <button className="btn btn-primary text-sm">+ New residence</button>
+            </Link>
+            <Link href="/admin/residences/new" className="btn btn-primary text-sm">+ New residence</Link>
           </div>
         </header>
 

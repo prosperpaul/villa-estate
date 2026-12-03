@@ -13,7 +13,7 @@ import VideoTour from "@/components/VideoTour";
 import InspectionScheduler from "@/components/InspectionScheduler";
 import { getResidence, listResidences } from "@/lib/residences";
 import { isLand, isRent, moveInBreakdown, specLine } from "@/lib/listing";
-import { getAgent } from "@/lib/agents";
+import { getAgent } from "@/lib/agents-store";
 import { formatArea, formatCoords, formatPrice } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -34,7 +34,7 @@ export default async function ResidencePage({ params }: Props) {
   const r = await getResidence(slug);
   if (!r) return notFound();
 
-  const agent = getAgent(r.agentSlug);
+  const agent = (await getAgent(r.agentSlug)) ?? undefined;
   const all = await listResidences();
   // Comparables: same region first, then anything else, three in total
   const others = all.filter((x) => x.slug !== r.slug);

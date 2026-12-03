@@ -5,7 +5,20 @@ import { useMemo, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import AdminToolbar from "@/components/admin/AdminToolbar";
 
+// Photos that ship with the site (the /public folder). Paste a path into a
+// listing's Cover or Gallery field to use it.
 const allImages = [
+  "/haven/hero.jpg",
+  "/haven/home-about.jpg",
+  "/haven/city-lagos.jpg",
+  "/haven/city-abuja.jpg",
+  "/haven/city-port-harcourt.jpg",
+  "/haven/city-ibadan.jpg",
+  "/haven/city-enugu.jpg",
+  "/haven/city-kano.jpg",
+  "/haven/land-ibeju-lekki.jpg",
+  "/haven/land-idu-abuja.jpg",
+  "/haven/land-moniya-ibadan.jpg",
   "/istockphoto-1.jpg",
   "/istockphoto-2.jpg",
   "/istockphoto-3.jpg",
@@ -29,129 +42,59 @@ const allImages = [
 
 export default function MediaLibraryPage() {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const [copied, setCopied] = useState<string | null>(null);
 
   const results = useMemo(
     () => allImages.filter((src) => src.toLowerCase().includes(query.toLowerCase())),
     [query],
   );
 
-  const toggle = (src: string) =>
-    setSelected((s) => (s.includes(src) ? s.filter((x) => x !== src) : [...s, src]));
+  const copy = async (src: string) => {
+    try {
+      await navigator.clipboard.writeText(src);
+      setCopied(src);
+      setTimeout(() => setCopied((c) => (c === src ? null : c)), 2000);
+    } catch {
+      /* clipboard blocked; the path is visible under the photo anyway */
+    }
+  };
 
   return (
     <AdminShell breadcrumb="Media library">
-      <AdminToolbar title="Media library" description={`${allImages.length} assets · 18 MB`}>
-        <button className="btn btn-secondary">Create folder</button>
-        <button className="btn btn-primary">↑ Upload</button>
-      </AdminToolbar>
+      <AdminToolbar title="Media library" description={`${allImages.length} photos available on the site`} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-3">
-        <label className="relative flex-1 min-w-[240px]">
-          <svg viewBox="0 0 24 24" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4.3-4.3" />
-          </svg>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by filename…"
-            className="w-full rounded-lg border border-border bg-bg py-2 pl-9 pr-3 text-sm placeholder:text-fg-subtle focus:border-brand focus:outline-none"
-          />
-        </label>
+      <p className="mb-5 rounded-xl border border-border bg-surface-2 px-4 py-3 text-sm text-fg-muted">
+        Click <span className="font-semibold text-fg">Copy path</span> and paste it into a listing&apos;s Cover or Gallery
+        field. Uploading new photos from here needs an image storage service (for example Cloudinary or Vercel Blob),
+        which isn&apos;t set up yet. Until then, new photos have to be added to the project&apos;s public folder.
+      </p>
 
-        <div className="flex items-center gap-1 rounded-lg border border-border bg-bg p-1">
-          <button
-            onClick={() => setView("grid")}
-            className={`rounded-md p-1.5 transition ${view === "grid" ? "bg-fg text-bg" : "text-fg-muted hover:text-fg"}`}
-            aria-label="Grid view"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
-            </svg>
-          </button>
-          <button
-            onClick={() => setView("list")}
-            className={`rounded-md p-1.5 transition ${view === "list" ? "bg-fg text-bg" : "text-fg-muted hover:text-fg"}`}
-            aria-label="List view"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <path d="M3 6h18M3 12h18M3 18h18" />
-            </svg>
-          </button>
-        </div>
-      </div>
+      <label className="relative mb-5 block max-w-sm">
+        <span className="sr-only">Filter photos</span>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filter by file name…"
+          className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm placeholder:text-fg-subtle focus:border-brand focus:outline-none"
+        />
+      </label>
 
-      {selected.length > 0 && (
-        <div className="mb-4 flex items-center gap-3 rounded-xl border border-brand bg-brand-soft px-4 py-3 text-sm">
-          <span className="font-medium text-brand">{selected.length} selected</span>
-          <button className="text-brand hover:underline">Move to folder</button>
-          <button className="text-brand hover:underline">Download</button>
-          <button className="text-brand hover:underline">Delete</button>
-          <button onClick={() => setSelected([])} className="ml-auto text-fg-muted hover:text-fg">Clear</button>
-        </div>
-      )}
-
-      {view === "grid" ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-          {/* Upload tile */}
-          <button className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-border bg-surface text-fg-muted hover:border-fg hover:text-fg">
-            <div className="text-center">
-              <div className="text-3xl">+</div>
-              <div className="mt-1 text-xs">Upload</div>
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {results.map((src) => (
+          <li key={src} className="overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="relative aspect-[4/3] bg-surface-2">
+              <Image src={src} alt="" fill sizes="(min-width:1024px) 20vw, 50vw" className="object-cover" />
             </div>
-          </button>
-
-          {results.map((src) => {
-            const isSelected = selected.includes(src);
-            const name = src.split("/").pop()!;
-            return (
-              <button
-                key={src}
-                onClick={() => toggle(src)}
-                className={`group relative aspect-square overflow-hidden rounded-xl border-2 transition ${
-                  isSelected ? "border-brand" : "border-transparent hover:border-border"
-                }`}
-              >
-                <Image src={src} alt={name} fill sizes="(min-width:1024px) 16vw, 50vw" className="object-cover" />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2 text-left">
-                  <div className="truncate text-[10px] text-white">{name}</div>
-                </div>
-                <div className={`absolute right-2 top-2 h-5 w-5 rounded-md border-2 transition ${
-                  isSelected ? "border-brand bg-brand" : "border-white/70 bg-white/15 opacity-0 group-hover:opacity-100"
-                }`}>
-                  {isSelected && (
-                    <svg viewBox="0 0 24 24" className="h-full w-full text-white" fill="none" stroke="currentColor" strokeWidth="3">
-                      <path d="M5 12l5 5L20 7" />
-                    </svg>
-                  )}
-                </div>
+            <div className="flex items-center justify-between gap-2 p-2.5">
+              <span className="truncate text-xs text-fg-muted" title={src}>{src}</span>
+              <button type="button" onClick={() => copy(src)} className="shrink-0 text-xs font-semibold text-brand hover:underline">
+                {copied === src ? "Copied" : "Copy path"}
               </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-          {results.map((src) => {
-            const name = src.split("/").pop()!;
-            return (
-              <div key={src} className="flex items-center gap-4 border-b border-border px-4 py-3 last:border-0 hover:bg-surface-2">
-                <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-md bg-surface-2">
-                  <Image src={src} alt="" fill sizes="40px" className="object-cover" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="truncate text-sm font-medium text-fg">{name}</div>
-                  <div className="text-xs text-fg-muted">{src}</div>
-                </div>
-                <div className="text-xs text-fg-muted">~1.2 MB</div>
-                <button className="text-xs text-fg-muted hover:text-fg">Copy URL</button>
-                <button className="text-xs text-fg-muted hover:text-red-600">Delete</button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {results.length === 0 && <p className="text-sm text-fg-muted">No photos match.</p>}
     </AdminShell>
   );
 }

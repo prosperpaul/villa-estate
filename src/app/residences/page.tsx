@@ -3,7 +3,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import ResidencesFilter from "@/components/ResidencesFilter";
 import { listResidences } from "@/lib/residences";
-import { agents } from "@/lib/agents";
+import { listAgents } from "@/lib/agents-store";
 
 export const metadata = {
   title: "Residences, Haven Properties",
@@ -11,6 +11,7 @@ export const metadata = {
 };
 
 export default async function ResidencesPage() {
+  const agents = await listAgents();
   // Fetched on the server, then filtered instantly in the browser
   const residences = await listResidences();
 

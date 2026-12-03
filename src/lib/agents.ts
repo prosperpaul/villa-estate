@@ -15,9 +15,15 @@ export type Agent = {
   photo?: string;
   /** Optional licence/accreditation, e.g. "LASRERA verified". Only shown when set, so it's never invented. */
   accreditation?: string;
+  /** Hidden from the public site (set by "Archive agent" in admin). */
+  archived?: boolean;
 };
 
-export const agents: Agent[] = [
+/**
+ * Starting data only. On first run these are copied into the MongoDB "agents"
+ * collection (see agents-store.ts); after that, admin edits the database.
+ */
+export const seedAgents: Agent[] = [
   {
     slug: "lea-marchand",
     name: "Léa Marchand",
@@ -105,7 +111,3 @@ export const agents: Agent[] = [
     phone: "+44 20 0000 0005",
   },
 ];
-
-export function getAgent(slug: string) {
-  return agents.find((a) => a.slug === slug);
-}

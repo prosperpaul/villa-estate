@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { agents } from "@/lib/agents";
+import type { Agent } from "@/lib/agents";
 import type { Faq, Fee, LedgerRow, Nearby, PaymentPlan, RentTerms, Residence, TitleDocument } from "@/lib/residences";
 import { RESIDENCE_TYPES } from "@/lib/listing";
 import RowsEditor from "./RowsEditor";
@@ -18,13 +18,15 @@ import {
 type Props = {
   mode: "new" | "edit";
   initial?: Partial<Residence>;
+  /** Agents for the "Agent" dropdown (loaded from the database by the page) */
+  agents: Agent[];
 };
 
 const types = RESIDENCE_TYPES;
 const statuses = ["Available", "Reserved", "In Confidence", "Sold"] as const;
 const currencies = ["NGN", "EUR", "USD", "GBP"] as const;
 
-export default function ResidenceForm({ mode, initial }: Props) {
+export default function ResidenceForm({ mode, initial, agents }: Props) {
   const [name, setName] = useState(initial?.name ?? "");
   const [type, setType] = useState<string>(initial?.type ?? "Villa");
   const [status, setStatus] = useState<string>(initial?.status ?? "Available");
@@ -34,7 +36,8 @@ export default function ResidenceForm({ mode, initial }: Props) {
   const [lat, setLat] = useState<number | "">(initial?.location?.lat ?? "");
   const [lng, setLng] = useState<number | "">(initial?.location?.lng ?? "");
   const [price, setPrice] = useState<number | "">(initial?.price ?? "");
-  const [currency, setCurrency] = useState<string>(initial?.currency ?? "EUR");
+  // New listings start in Naira; editing a listing keeps whatever currency it already has
+  const [currency, setCurrency] = useState<string>(initial?.currency ?? "NGN");
   const [beds, setBeds] = useState<number | "">(initial?.beds ?? "");
   const [baths, setBaths] = useState<number | "">(initial?.baths ?? "");
   const [interiorArea, setInteriorArea] = useState<number | "">(initial?.interiorArea ?? "");
@@ -43,7 +46,7 @@ export default function ResidenceForm({ mode, initial }: Props) {
   const [architectYear, setArchitectYear] = useState<number | "">(initial?.architect?.year ?? new Date().getFullYear());
   const [tagline, setTagline] = useState(initial?.tagline ?? "");
   const [abstract, setAbstract] = useState(initial?.abstract ?? "");
-  const [agentSlug, setAgentSlug] = useState(initial?.agentSlug ?? agents[0].slug);
+  const [agentSlug, setAgentSlug] = useState(initial?.agentSlug ?? agents[0]?.slug ?? "");
   const [features, setFeatures] = useState<string[]>(initial?.features ?? []);
   const [featureDraft, setFeatureDraft] = useState("");
   const [cover, setCover] = useState(initial?.cover ?? "");

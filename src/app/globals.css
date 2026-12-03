@@ -20,10 +20,10 @@
   --border: #e8dacb;
   --border-strong: #4a3426;
 
-  /* Brand, deep brown: headings accents, primary buttons, nav CTA */
-  --brand: #4a3426;
-  --brand-hover: #36251a;
-  --brand-soft: #4a342614;
+  /* Brand, terracotta orange: primary buttons, links, highlights, nav CTA */
+  --brand: #b5471f;
+  --brand-hover: #963b19;
+  --brand-soft: #b5471f14;
 
   /* Trust, forest green. ONLY for Verified / title / certified */
   --verified: #1b4d3e;

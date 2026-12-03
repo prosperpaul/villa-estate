@@ -2,195 +2,197 @@ import Image from "next/image";
 import Link from "next/link";
 import AdminShell from "@/components/AdminShell";
 import { listAllResidences } from "@/lib/residences";
-import { agents } from "@/lib/agents";
+import { listAgents } from "@/lib/agents-store";
 import { formatPrice } from "@/lib/format";
+import { getSession } from "@/lib/auth";
+import { getDb } from "@/lib/mongo";
 
-export const metadata = { title: "Admin — Vila Estate" };
+export const metadata = { title: "Admin, Haven Properties" };
 
+// Everything on this page comes from the database; nothing is placeholder.
 export default async function AdminPage() {
-  const residences = await listAllResidences();
-  const total = residences.reduce((s, r) => s + r.price, 0);
-  const available = residences.filter((r) => r.status === "Available").length;
-  const reserved = residences.filter((r) => r.status === "Reserved").length;
+  const agents = await listAgents({ includeArchived: true });
+  const db = await getDb();
+  const [user, residences, inbox] = await Promise.all([
+    getSession(),
+    listAllResidences(),
+    db.collection("inbox").find({}).sort({ createdAt: -1 }).limit(100).toArray(),
+  ]);
+
+  const live = residences.filter((r) => r.published !== false);
+  const pending = residences.filter((r) => r.published === false).length;
+  const available = live.filter((r) => r.status === "Available").length;
+  const reserved = live.filter((r) => r.status === "Reserved").length;
+  const unread = inbox.filter((m) => (m.state ?? "unread") === "unread").length;
+  const open = inbox.filter((m) => m.state === "open").length;
+
+  // Greeting in Lagos time
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Lagos" }).format(new Date()));
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const firstName = user?.name?.split(" ")[0] ?? "";
+
+  const todo = [
+    unread > 0 && `${unread} unread enquir${unread === 1 ? "y" : "ies"}`,
+    pending > 0 && `${pending} listing${pending === 1 ? "" : "s"} waiting for review`,
+  ].filter(Boolean);
 
   return (
     <AdminShell breadcrumb="Overview">
-      {/* Hello strip */}
-      <div className="flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
-        <div>
-          <h1 className="font-display text-3xl tracking-tight">Good afternoon, Léa.</h1>
-          <p className="mt-1 text-sm text-fg-muted">
-            Four new slips overnight. Two residences need attention.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-fg-muted">
-          <span className="inline-block h-2 w-2 rounded-full bg-brand" />
-          All systems live — last sync 14:22 CET
-        </div>
+      <div>
+        <h1 className="font-display text-3xl tracking-tight">
+          {greeting}{firstName && `, ${firstName}`}.
+        </h1>
+        <p className="mt-1 text-sm text-fg-muted">
+          {todo.length ? `You have ${todo.join(" and ")}.` : "You're all caught up."}
+        </p>
       </div>
 
       {/* KPIs */}
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi label="Active residences" value={String(residences.length)} delta="+1 this issue" tone="up" />
-        <Kpi label="Portfolio value" value={formatPrice(total, "EUR")} delta="+ €2.4m vs Q4" tone="up" />
-        <Kpi label="Available" value={`${available} / ${residences.length}`} delta={`${reserved} reserved`} tone="flat" />
-        <Kpi label="Inbox · Open" value="4" delta="2 awaiting reply" tone="warn" />
+        <Kpi label="Listings on the site" value={String(live.length)} note={`${residences.length} in total`} href="/admin/residences" />
+        <Kpi label="Waiting for review" value={String(pending)} note="Landlord submissions" href="/admin/residences" tone={pending ? "warn" : "flat"} />
+        <Kpi label="Available" value={`${available} / ${live.length}`} note={`${reserved} reserved`} href="/residences" />
+        <Kpi label="Enquiries to answer" value={String(unread + open)} note={`${unread} unread`} href="/admin/inbox" tone={unread ? "warn" : "flat"} />
       </div>
 
-      {/* Two-column main area */}
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Recent residences table */}
+        {/* Recent residences */}
         <section className="rounded-2xl border border-border bg-surface lg:col-span-2">
           <div className="flex items-center justify-between border-b border-border p-5">
             <div>
-              <h2 className="font-display text-lg">Recent residences</h2>
-              <p className="text-sm text-fg-muted">Last edited and current status</p>
+              <h2 className="font-display text-lg">Residences</h2>
+              <p className="text-sm text-fg-muted">Status and asking price</p>
             </div>
-            <Link href="/residences" className="text-sm text-brand hover:underline">
-              View all →
-            </Link>
+            <Link href="/admin/residences" className="text-sm text-brand hover:underline">Manage all →</Link>
           </div>
 
-          <div className="divide-y divide-border">
-            {residences.slice(0, 6).map((r) => {
-              const agent = agents.find((a) => a.slug === r.agentSlug);
-              return (
-                <div key={r.slug} className="grid grid-cols-12 items-center gap-4 px-5 py-4">
-                  <div className="col-span-12 flex items-center gap-3 md:col-span-5">
-                    <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                      {r.cover && (
-                        <Image src={r.cover} alt="" fill sizes="48px" className="object-cover" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <Link href={`/residences/${r.slug}`} className="block truncate font-medium text-fg hover:text-brand">
-                        {r.name}
-                      </Link>
-                      <div className="truncate text-xs text-fg-muted">
-                        {r.location.town}, {r.location.country}
+          {residences.length === 0 ? (
+            <p className="p-5 text-sm text-fg-muted">No listings yet.</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {residences.slice(0, 6).map((r) => {
+                const agent = agents.find((a) => a.slug === r.agentSlug);
+                return (
+                  <div key={r.slug} className="grid grid-cols-12 items-center gap-4 px-5 py-4">
+                    <div className="col-span-12 flex items-center gap-3 md:col-span-5">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
+                        {r.cover && <Image src={r.cover} alt="" fill sizes="48px" className="object-cover" />}
+                      </div>
+                      <div className="min-w-0">
+                        <Link href={`/admin/residences/${r.slug}/edit`} className="block truncate font-medium text-fg hover:text-brand">
+                          {r.name}
+                        </Link>
+                        <div className="truncate text-xs text-fg-muted">{r.location.town}, {r.location.country}</div>
                       </div>
                     </div>
+                    <div className="col-span-4 hidden text-sm md:col-span-2 md:block">
+                      {r.published === false ? (
+                        <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Pending</span>
+                      ) : (
+                        <StatusBadge status={r.status} />
+                      )}
+                    </div>
+                    <div className="col-span-4 hidden text-sm text-fg-muted md:col-span-2 md:block">{agent?.name.split(" ")[0]}</div>
+                    <div className="col-span-8 text-sm font-medium text-fg tnum md:col-span-2 md:text-right">
+                      {formatPrice(r.price, r.currency)}
+                    </div>
+                    <div className="col-span-4 text-right md:col-span-1">
+                      <Link href={`/admin/residences/${r.slug}/edit`} className="text-sm text-brand hover:underline">Edit</Link>
+                    </div>
                   </div>
-                  <div className="col-span-4 hidden text-sm md:col-span-2 md:block">
-                    <StatusBadge status={r.status} />
-                  </div>
-                  <div className="col-span-4 hidden text-sm text-fg-muted md:col-span-2 md:block">
-                    {agent?.name.split(" ")[0]}
-                  </div>
-                  <div className="col-span-6 text-sm font-medium text-fg tnum md:col-span-2 md:text-right">
-                    {formatPrice(r.price, r.currency)}
-                  </div>
-                  <div className="col-span-6 text-right md:col-span-1">
-                    <button className="text-fg-muted hover:text-fg">
-                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
-                        <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        {/* Inbox */}
+        {/* Latest enquiries (real inbox) */}
         <section className="rounded-2xl border border-border bg-surface">
           <div className="flex items-center justify-between border-b border-border p-5">
-            <h2 className="font-display text-lg">Inbox</h2>
-            <Link href="#" className="text-sm text-brand hover:underline">All →</Link>
+            <h2 className="font-display text-lg">Latest enquiries</h2>
+            <Link href="/admin/inbox" className="text-sm text-brand hover:underline">Open inbox →</Link>
           </div>
-          <ul className="divide-y divide-border">
-            {[
-              { from: "C. Vandenberg", subject: "Re: Villa Aurelia — second viewing", time: "08:14", unread: true },
-              { from: "Henrik A.", subject: "Re: Pavillon Noir — floor plans", time: "Yesterday", unread: true },
-              { from: "Anaïs L.", subject: "Casa del Vento — second view", time: "Yesterday", unread: false },
-              { from: "Mme A. Roussel", subject: "Côte d'Azur enquiry < €15m", time: "Mon", unread: false },
-              { from: "B. Hofmann", subject: "Dar el Bahia — dates confirmed", time: "Mon", unread: false },
-            ].map((m, i) => (
-              <li key={i} className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-2">
-                <span className={`mt-2 h-2 w-2 flex-shrink-0 rounded-full ${m.unread ? "bg-brand" : "bg-transparent"}`} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className={`truncate text-sm ${m.unread ? "font-medium text-fg" : "text-fg-muted"}`}>
-                      {m.from}
-                    </span>
-                    <span className="text-xs text-fg-subtle">{m.time}</span>
-                  </div>
-                  <p className="truncate text-sm text-fg-muted">{m.subject}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {inbox.length === 0 ? (
+            <p className="p-5 text-sm text-fg-muted">No enquiries yet. They appear here when visitors book a viewing or contact an agent.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {inbox.slice(0, 5).map((m) => {
+                const isUnread = (m.state ?? "unread") === "unread";
+                const about = m.residenceSlug ? residences.find((r) => r.slug === m.residenceSlug)?.name : undefined;
+                return (
+                  <li key={m._id.toString()}>
+                    <Link href="/admin/inbox" className="flex items-start gap-3 p-4 hover:bg-surface-2">
+                      <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${isUnread ? "bg-brand" : "bg-transparent"}`} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className={`truncate text-sm ${isUnread ? "font-semibold text-fg" : "text-fg-muted"}`}>{m.name}</span>
+                          <span className="shrink-0 text-xs text-fg-subtle">{shortDate(m.createdAt as Date)}</span>
+                        </div>
+                        <p className="truncate text-sm text-fg-muted">{about ? `About ${about}` : "General enquiry"}</p>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
 
-      {/* Two-column secondary area */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Top agents */}
+        {/* Agents with their real listing counts */}
         <section className="rounded-2xl border border-border bg-surface">
           <div className="flex items-center justify-between border-b border-border p-5">
-            <h2 className="font-display text-lg">Top agents</h2>
-            <Link href="/agents" className="text-sm text-brand hover:underline">View →</Link>
+            <h2 className="font-display text-lg">Agents</h2>
+            <Link href="/admin/agents" className="text-sm text-brand hover:underline">Manage →</Link>
           </div>
           <ul className="divide-y divide-border">
-            {agents.slice(0, 4).map((a) => {
-              const count = residences.filter((r) => r.agentSlug === a.slug).length;
-              return (
-                <li key={a.slug} className="flex items-center gap-3 p-4">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-sm font-medium text-brand">
-                    {a.initials}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{a.name}</div>
-                    <div className="truncate text-xs text-fg-muted">{a.basedIn}</div>
-                  </div>
-                  <div className="text-sm tnum text-fg">{count}</div>
-                </li>
-              );
-            })}
+            {agents.slice(0, 5).map((a) => (
+              <li key={a.slug} className="flex items-center gap-3 p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-sm font-medium text-brand">{a.initials}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{a.name}</div>
+                  <div className="truncate text-xs text-fg-muted">{a.basedIn}</div>
+                </div>
+                <div className="text-sm tnum text-fg" title="Listings">{residences.filter((r) => r.agentSlug === a.slug).length}</div>
+              </li>
+            ))}
           </ul>
         </section>
 
-        {/* Activity */}
+        {/* Shortcuts */}
         <section className="rounded-2xl border border-border bg-surface lg:col-span-2">
-          <div className="flex items-center justify-between border-b border-border p-5">
-            <h2 className="font-display text-lg">Recent activity</h2>
-            <span className="text-sm text-fg-muted">last 24 hours</span>
+          <div className="border-b border-border p-5">
+            <h2 className="font-display text-lg">Quick actions</h2>
           </div>
-          <ol className="divide-y divide-border">
-            {[
-              { who: "L.M.", what: "Updated guide for Villa Aurelia to €24.5m.", time: "14:18" },
-              { who: "E.M.", what: "Logged viewing for Villa Serenella, Bellagio.", time: "12:02" },
-              { who: "—", what: "Slip received from C. Vandenberg.", time: "10:41" },
-              { who: "T.F.", what: "Added gallery plate to Casa del Vento.", time: "09:08" },
-              { who: "S.W.", what: "Drafted journal piece — Field Notes No. 11.", time: "Yesterday" },
-            ].map((row, i) => (
-              <li key={i} className="flex items-start gap-4 p-4">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-[10px] font-medium text-brand">
-                  {row.who}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-fg">{row.what}</p>
-                  <p className="mt-0.5 text-xs text-fg-subtle">{row.time}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
+            <Shortcut href="/admin/residences/new" title="Add a residence" body="Create a new listing" />
+            <Shortcut href="/admin/residences" title="Review submissions" body={`${pending} waiting for approval`} />
+            <Shortcut href="/admin/inbox" title="Answer enquiries" body={`${unread} unread`} />
+            <Shortcut href="/" title="View the public site" body="See what visitors see" />
+          </div>
         </section>
       </div>
     </AdminShell>
   );
 }
 
-function Kpi({ label, value, delta, tone }: { label: string; value: string; delta: string; tone: "up" | "warn" | "flat" }) {
-  const toneCls =
-    tone === "up" ? "text-brand" : tone === "warn" ? "text-amber-600" : "text-fg-muted";
+function Kpi({ label, value, note, href, tone = "flat" }: { label: string; value: string; note: string; href: string; tone?: "warn" | "flat" }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5">
+    <Link href={href} className="rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-brand">
       <div className="text-xs uppercase tracking-wider text-fg-subtle">{label}</div>
       <div className="mt-2 font-display text-3xl text-fg tnum">{value}</div>
-      <div className={`mt-2 text-xs ${toneCls}`}>{delta}</div>
-    </div>
+      <div className={`mt-2 text-xs ${tone === "warn" ? "text-amber-700" : "text-fg-muted"}`}>{note}</div>
+    </Link>
+  );
+}
+
+function Shortcut({ href, title, body }: { href: string; title: string; body: string }) {
+  return (
+    <Link href={href} className="rounded-xl border border-border p-4 transition-colors hover:border-brand hover:bg-surface-2">
+      <div className="text-sm font-semibold text-fg">{title} →</div>
+      <div className="mt-0.5 text-xs text-fg-muted">{body}</div>
+    </Link>
   );
 }
 
@@ -203,9 +205,10 @@ function StatusBadge({ status }: { status: string }) {
         : status === "Sold"
           ? "bg-surface-2 text-fg-muted line-through"
           : "bg-surface-2 text-fg-muted";
-  return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>
-      {status}
-    </span>
-  );
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{status}</span>;
+}
+
+function shortDate(d: Date | undefined): string {
+  if (!d) return "";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }).format(d);
 }

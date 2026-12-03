@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "./mongo";
-import { agents } from "./agents";
+import { listAgents } from "./agents-store";
 import { RESIDENCE_TYPES } from "./listing";
 import { CURRENCIES, annualServiceCharge, emptyDraft, isSafeLink, validateAll, type ListingDraft } from "./listing-draft";
 import type { Residence } from "./residences";
@@ -120,7 +120,8 @@ export async function submitListingAction(raw: unknown, honeypot: string): Promi
     cover: "",
     gallery: [],
     features,
-    agentSlug: agents[0]?.slug ?? "",
+    // New submissions go to the first agent until staff reassign them during review
+    agentSlug: (await listAgents())[0]?.slug ?? "",
     videoUrl: d.videoUrl && isSafeLink(d.videoUrl) ? d.videoUrl : undefined,
     // Landlords can't self-verify: every document starts as pending
     titleDocs: d.titleDocs

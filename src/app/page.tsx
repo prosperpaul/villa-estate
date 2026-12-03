@@ -4,7 +4,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Icon, { type IconName } from "@/components/Icon";
 import { listResidences, type Residence } from "@/lib/residences";
-import { agents } from "@/lib/agents";
+import { listAgents } from "@/lib/agents-store";
 import { formatPrice, formatPriceShort } from "@/lib/format";
 import { isLand, isRent, priceSuffix } from "@/lib/listing";
 
@@ -34,6 +34,7 @@ const features: { title: string; body: string; icon: IconName }[] = [
 ];
 
 export default async function Home() {
+  const agents = await listAgents();
   const residences = await listResidences();
 
   // Real counts, never placeholder numbers
@@ -60,7 +61,7 @@ export default async function Home() {
           <div className="container-x">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
               <div className="space-y-6 lg:col-span-5">
-                <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-brand sm:text-5xl lg:text-[3.6rem]">
+                <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-fg sm:text-5xl lg:text-[3.6rem]">
                   Find Your
                   <br />
                   Dream Home
@@ -137,7 +138,7 @@ export default async function Home() {
               </div>
             </div>
             <div className="space-y-6 lg:col-span-6">
-              <h2 className="headline-lg text-brand">
+              <h2 className="headline-lg text-fg">
                 We Help You To Find
                 <br />
                 Your Dream Home
@@ -214,7 +215,7 @@ export default async function Home() {
 function SectionTitle({ title, body }: { title: string; body?: string }) {
   return (
     <div className="mx-auto mb-12 max-w-2xl space-y-3 text-center">
-      <h2 className="headline-lg text-brand">{title}</h2>
+      <h2 className="headline-lg text-fg">{title}</h2>
       {body && <p className="text-fg-muted">{body}</p>}
     </div>
   );

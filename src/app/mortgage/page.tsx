@@ -3,7 +3,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Icon from "@/components/Icon";
 import AffordabilityTabs from "@/components/mortgage/AffordabilityTabs";
-import { agents } from "@/lib/agents";
+import { listAgents } from "@/lib/agents-store";
 
 export const metadata = {
   title: "Mortgage & affordability calculator, Haven Properties",
@@ -57,6 +57,7 @@ const products = [
 type Props = { searchParams: Promise<{ price?: string; tab?: string }> };
 
 export default async function MortgagePage({ searchParams }: Props) {
+  const agents = await listAgents();
   const sp = await searchParams;
   // /mortgage?price=85000000 pre-fills the simulator (linked from residence pages)
   const price = Number(sp.price);

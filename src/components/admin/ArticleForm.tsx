@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import type { Article } from "@/lib/articles";
+import { saveArticleAction } from "@/lib/articles-actions";
 
 const departments: Article["department"][] = [
   "Field Notes",
@@ -11,7 +13,20 @@ const departments: Article["department"][] = [
   "Marginalia",
 ];
 
-export default function ArticleForm({ mode, initial }: { mode: "new" | "edit"; initial?: Partial<Article> }) {
+export default function ArticleForm({
+  mode,
+  initial,
+  authors = [],
+}: {
+  mode: "new" | "edit";
+  initial?: Partial<Article>;
+  /** Agents, suggested in the Author field; picking one also fills in their role */
+  authors?: { name: string; role: string }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [published, setPublished] = useState(initial?.published !== false);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [department, setDepartment] = useState<Article["department"]>(initial?.department ?? "Field Notes");
   const [dek, setDek] = useState(initial?.dek ?? "");
@@ -26,13 +41,35 @@ export default function ArticleForm({ mode, initial }: { mode: "new" | "edit"; i
   const wordCount = body.trim().split(/\s+/).filter(Boolean).length;
   const estReading = Math.max(1, Math.round(wordCount / 220));
 
+  // Save to MongoDB. New articles then open in edit mode at their own URL.
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const res = await saveArticleAction(mode === "edit" ? initial?.slug ?? null : null, {
+        title,
+        department,
+        dek,
+        author,
+        authorRole: authors.find((a) => a.name === author.trim())?.role ?? initial?.authorRole ?? "",
+        date,
+        readingMinutes: reading === "" ? estReading : reading,
+        cover,
+        body: body.split(/\n\s*\n/),
+        pullquote,
+        published,
+      });
+      if (!res.ok) return setError(res.error);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+      if (mode === "new") router.push(`/admin/journal/${res.slug}/edit`);
+      else router.refresh();
+    });
+  };
+
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSaved(true);
-        setTimeout(() => setSaved(false), 3000);
-      }}
+      onSubmit={onSubmit}
       className="grid grid-cols-1 gap-6 lg:grid-cols-3"
     >
       <div className="space-y-6 lg:col-span-2">
@@ -85,14 +122,15 @@ export default function ArticleForm({ mode, initial }: { mode: "new" | "edit"; i
           <h2 className="mb-3 font-display text-lg">Publishing</h2>
           <div className="space-y-3 text-sm">
             <Field label="Status">
-              <select className="form-input"><option>Published</option><option>Draft</option><option>Scheduled</option></select>
-            </Field>
-            <Field label="Visibility">
-              <select className="form-input"><option>Public</option><option>Members only</option><option>Internal</option></select>
+              <select className="form-input" value={published ? "published" : "draft"} onChange={(e) => setPublished(e.target.value === "published")}>
+                <option value="published">Published (on the journal)</option>
+                <option value="draft">Draft (hidden)</option>
+              </select>
             </Field>
           </div>
-          <button type="submit" className="btn btn-primary mt-5 w-full">
-            {mode === "edit" ? "Save changes" : "Publish article"}
+          {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          <button type="submit" disabled={pending} className="btn btn-primary mt-5 w-full disabled:opacity-60">
+            {pending ? "Saving…" : mode === "edit" ? "Save changes" : published ? "Publish article" : "Save draft"}
           </button>
           <Link href="/admin/journal" className="btn btn-secondary mt-2 w-full">Cancel</Link>
         </section>
@@ -110,8 +148,8 @@ export default function ArticleForm({ mode, initial }: { mode: "new" | "edit"; i
           <button
             type="button"
             onClick={() => {
-              const url = window.prompt("Paste image URL (or /public path)");
-              if (url) setCover(url);
+              const path = window.prompt("Paste a photo path from the Media library (e.g. /haven/hero.jpg)", cover);
+              if (path) setCover(path.trim());
             }}
             className="btn btn-secondary mt-3 w-full text-sm"
           >
@@ -127,7 +165,12 @@ export default function ArticleForm({ mode, initial }: { mode: "new" | "edit"; i
                 {departments.map((d) => <option key={d}>{d}</option>)}
               </select>
             </Field>
-            <Field label="Author"><input className="form-input" value={author} onChange={(e) => setAuthor(e.target.value)} /></Field>
+            <Field label="Author">
+              <input className="form-input" list="article-authors" value={author} onChange={(e) => setAuthor(e.target.value)} />
+              <datalist id="article-authors">
+                {authors.map((a) => <option key={a.name} value={a.name} />)}
+              </datalist>
+            </Field>
             <Field label="Issue"><input className="form-input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
             <Field label="Reading minutes">
               <input type="number" className="form-input" value={reading} onChange={(e) => setReading(e.target.value === "" ? "" : Number(e.target.value))} />
@@ -141,7 +184,7 @@ export default function ArticleForm({ mode, initial }: { mode: "new" | "edit"; i
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-soft text-brand">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12l5 5L20 7" /></svg>
           </span>
-          <span>{mode === "edit" ? "Article updated" : "Article published"}</span>
+          <span>{mode === "edit" ? "Article saved" : published ? "Article published" : "Draft saved"}</span>
         </div>
       )}
 

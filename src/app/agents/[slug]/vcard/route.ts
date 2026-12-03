@@ -1,9 +1,9 @@
-import { getAgent } from "@/lib/agents";
+import { getAgent } from "@/lib/agents-store";
 
 // GET /agents/<slug>/vcard -> downloads a .vcf contact card that phones can import.
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const a = getAgent(slug);
+  const a = await getAgent(slug);
   if (!a) return new Response("Agent not found", { status: 404 });
 
   // vCard text must escape commas, semicolons and backslashes

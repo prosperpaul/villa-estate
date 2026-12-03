@@ -21,7 +21,7 @@ export default function AdminAgentsClient({
 
   return (
     <AdminShell breadcrumb="Agents">
-      <AdminToolbar title="Agents" description={`${agents.length} team members across four offices`}>
+      <AdminToolbar title="Agents" description={`${agents.filter((a) => !a.archived).length} on the site${agents.some((a) => a.archived) ? ` · ${agents.filter((a) => a.archived).length} archived` : ""}`}>
         <Link href="/admin/agents/new" className="btn btn-primary">+ Add agent</Link>
       </AdminToolbar>
 
@@ -67,6 +67,7 @@ export default function AdminAgentsClient({
                         <Link href={`/admin/agents/${a.slug}/edit`} className="block truncate font-medium text-fg hover:text-brand">
                           {a.name}
                         </Link>
+                        {a.archived && <span className="mt-0.5 inline-block rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Archived</span>}
                         <div className="truncate text-xs text-fg-muted">{a.email}</div>
                       </div>
                     </div>

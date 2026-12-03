@@ -10,9 +10,15 @@ export type Article = {
   cover: string;
   body: string[];
   pullquote?: string;
+  /** false = draft, hidden from the public journal. */
+  published?: boolean;
 };
 
-export const articles: Article[] = [
+/**
+ * Starting data only. On first run these are copied into the MongoDB "articles"
+ * collection (see articles-store.ts); after that, admin edits the database.
+ */
+export const seedArticles: Article[] = [
   {
     slug: "the-quiet-house",
     department: "Field Notes",
@@ -95,6 +101,3 @@ export const articles: Article[] = [
   },
 ];
 
-export function getArticle(slug: string) {
-  return articles.find((a) => a.slug === slug);
-}

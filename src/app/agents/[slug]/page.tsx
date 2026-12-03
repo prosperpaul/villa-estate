@@ -7,26 +7,26 @@ import Footer from "@/components/Footer";
 import Icon from "@/components/Icon";
 import ConsultationForm from "@/components/ConsultationForm";
 import AgentListingsTabs from "@/components/AgentListingsTabs";
-import { agents, getAgent } from "@/lib/agents";
+import { listAgents, getAgent } from "@/lib/agents-store";
 import { listResidences } from "@/lib/residences";
 import { formatPriceShort } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return agents.map((a) => ({ slug: a.slug }));
+export async function generateStaticParams() {
+  return (await listAgents()).map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const a = getAgent(slug);
+  const a = await getAgent(slug);
   if (!a) return { title: "Agent not found, Haven Properties" };
   return { title: `${a.name}, ${a.role}, Haven Properties`, description: a.bio[0] };
 }
 
 export default async function AgentPage({ params }: Props) {
   const { slug } = await params;
-  const a = getAgent(slug);
+  const a = await getAgent(slug);
   if (!a) return notFound();
 
   const residences = await listResidences();

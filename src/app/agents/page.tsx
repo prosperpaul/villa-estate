@@ -2,7 +2,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Icon from "@/components/Icon";
 import AgentsDirectory, { type AgentStats } from "@/components/AgentsDirectory";
-import { agents } from "@/lib/agents";
+import { listAgents } from "@/lib/agents-store";
 import { listResidences } from "@/lib/residences";
 
 export const metadata = {
@@ -11,6 +11,7 @@ export const metadata = {
 };
 
 export default async function AgentsPage() {
+  const agents = await listAgents();
   const residences = await listResidences();
 
   // Per-agent listing count and price range, from the real residences.

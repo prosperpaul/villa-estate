@@ -2,13 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  duplicateResidenceAction,
+  setPublishedAction,
+  setPublishedManyAction,
+  setStatusAction,
+} from "@/lib/residences-actions";
 import AdminShell from "@/components/AdminShell";
 import AdminToolbar from "@/components/admin/AdminToolbar";
 import StatusBadge from "@/components/admin/StatusBadge";
 import type { Residence } from "@/lib/residences";
 import type { Agent } from "@/lib/agents";
 import { formatArea, formatPrice } from "@/lib/format";
+
+const PAGE_SIZE = 20;
 
 export default function AdminResidencesClient({
   residences,
@@ -17,7 +26,10 @@ export default function AdminResidencesClient({
   residences: Residence[];
   agents: Agent[];
 }) {
-  const [query, setQuery] = useState("");
+  // ?q= comes from the search box in the admin top bar
+  const sp = useSearchParams();
+  const [query, setQuery] = useState(sp.get("q") ?? "");
+  useEffect(() => setQuery(sp.get("q") ?? ""), [sp]);
   const [statusFilter, setStatusFilter] = useState<"All" | "Pending" | "Available" | "Reserved" | "In Confidence" | "Sold">("All");
   const [sort, setSort] = useState<"newest" | "price-desc" | "price-asc">("newest");
   const [selected, setSelected] = useState<string[]>([]);
@@ -36,6 +48,44 @@ export default function AdminResidencesClient({
   }, [query, statusFilter, sort, residences]);
 
   const pendingCount = residences.filter((r) => r.published === false).length;
+
+  // Pages of 20; any filter change goes back to page 1
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [query, statusFilter, sort]);
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+  const pageRows = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  // Run a server action, then reload the list so it shows the saved data
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
+  const [notice, setNotice] = useState<string | null>(null);
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) =>
+    startTransition(async () => {
+      const res = await fn();
+      setNotice(res.ok ? done : res.error ?? "Something went wrong.");
+      if (res.ok) {
+        setSelected([]);
+        router.refresh();
+      }
+    });
+
+  // Spreadsheet of the selected listings (opens in Excel / Google Sheets)
+  const exportCsv = () => {
+    const rows = residences.filter((r) => selected.includes(r.slug));
+    const cols = ["Name", "Slug", "Type", "Status", "Published", "Town", "Region", "Country", "Price", "Currency", "Listing", "Beds", "Baths", "Interior sqm", "Plot sqm", "Agent"];
+    const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = rows.map((r) =>
+      [r.name, r.slug, r.type, r.status, r.published === false ? "no" : "yes", r.location.town, r.location.region, r.location.country,
+        r.price, r.currency, r.listing ?? "sale", r.beds, r.baths, r.interiorArea, r.plotArea,
+        agents.find((a) => a.slug === r.agentSlug)?.name].map(cell).join(","),
+    );
+    const blob = new Blob([[cols.map(cell).join(","), ...lines].join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `haven-residences-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
 
   const toggle = (slug: string) =>
     setSelected((s) => (s.includes(slug) ? s.filter((x) => x !== slug) : [...s, slug]));
@@ -94,13 +144,26 @@ export default function AdminResidencesClient({
       {selected.length > 0 && (
         <div className="mt-4 flex items-center gap-3 rounded-xl border border-brand bg-brand-soft px-4 py-3 text-sm">
           <span className="font-medium text-brand">{selected.length} selected</span>
-          <button className="text-brand hover:underline">Bulk edit</button>
-          <button className="text-brand hover:underline">Archive</button>
-          <button className="text-brand hover:underline">Export CSV</button>
+          <button type="button" disabled={busy} onClick={() => run(() => setStatusAction(selected, "Sold"), "Marked as sold.")} className="text-brand hover:underline disabled:opacity-50">
+            Mark as Sold
+          </button>
+          <button type="button" disabled={busy} onClick={() => run(() => setPublishedManyAction(selected, false), "Hidden from the public site.")} className="text-brand hover:underline disabled:opacity-50">
+            Hide from site
+          </button>
+          <button type="button" onClick={exportCsv} className="text-brand hover:underline">
+            Export CSV
+          </button>
           <button onClick={() => setSelected([])} className="ml-auto text-fg-muted hover:text-fg">
             Clear
           </button>
         </div>
+      )}
+
+      {notice && (
+        <p role="status" className="mt-4 flex items-center justify-between rounded-xl border border-border bg-surface-2 px-4 py-2 text-sm">
+          {notice}
+          <button type="button" onClick={() => setNotice(null)} className="text-fg-muted hover:text-fg">Dismiss</button>
+        </p>
       )}
 
       {/* Table */}
@@ -123,7 +186,7 @@ export default function AdminResidencesClient({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {results.map((r) => {
+            {pageRows.map((r) => {
               const agent = agents.find((a) => a.slug === r.agentSlug);
               return (
                 <tr key={r.slug} className={`hover:bg-surface-2 ${selected.includes(r.slug) ? "bg-brand-soft/30" : ""}`}>
@@ -164,7 +227,24 @@ export default function AdminResidencesClient({
                   </td>
                   <td className="px-4 py-3 text-fg-muted">{agent?.name.split(" ")[0]}</td>
                   <td className="px-4 py-3 text-right">
-                    <RowMenu slug={r.slug} />
+                    <RowMenu
+                      r={r}
+                      busy={busy}
+                      onDuplicate={() =>
+                        startTransition(async () => {
+                          const res = await duplicateResidenceAction(r.slug);
+                          if (res.ok && res.data) router.push(`/admin/residences/${res.data.slug}/edit`);
+                          else setNotice(res.ok ? null : res.error);
+                        })
+                      }
+                      onSold={() => run(() => setStatusAction([r.slug], "Sold"), `${r.name} marked as sold.`)}
+                      onTogglePublished={() =>
+                        run(
+                          () => setPublishedAction(r.slug, r.published === false),
+                          r.published === false ? `${r.name} is now on the site.` : `${r.name} is hidden from the site.`,
+                        )
+                      }
+                    />
                   </td>
                 </tr>
               );
@@ -180,11 +260,25 @@ export default function AdminResidencesClient({
         )}
 
         <div className="flex items-center justify-between border-t border-border bg-surface-2 px-4 py-3 text-xs text-fg-muted">
-          <span>Showing {results.length} of {residences.length}</span>
+          <span>Showing {pageRows.length} of {results.length} matching ({residences.length} total)</span>
           <div className="flex items-center gap-2">
-            <button className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg">← Prev</button>
-            <span>Page 1</span>
-            <button className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg">Next →</button>
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg disabled:opacity-40"
+            >
+              ← Prev
+            </button>
+            <span>Page {page} of {pageCount}</span>
+            <button
+              type="button"
+              disabled={page >= pageCount}
+              onClick={() => setPage((p) => p + 1)}
+              className="rounded-md border border-border bg-surface px-2 py-1 hover:bg-bg disabled:opacity-40"
+            >
+              Next →
+            </button>
           </div>
         </div>
       </div>
@@ -192,8 +286,27 @@ export default function AdminResidencesClient({
   );
 }
 
-function RowMenu({ slug }: { slug: string }) {
+function RowMenu({
+  r,
+  busy,
+  onDuplicate,
+  onSold,
+  onTogglePublished,
+}: {
+  r: Residence;
+  busy: boolean;
+  onDuplicate: () => void;
+  onSold: () => void;
+  onTogglePublished: () => void;
+}) {
+  const slug = r.slug;
   const [open, setOpen] = useState(false);
+  const item = "block w-full text-left px-3 py-2 text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-50";
+  // Close the menu, then run the action
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
   return (
     <div className="relative">
       <button
@@ -213,9 +326,13 @@ function RowMenu({ slug }: { slug: string }) {
           <div className="absolute right-0 z-40 mt-1 w-44 overflow-hidden rounded-lg border border-border bg-surface text-sm shadow-soft-lg">
             <Link href={`/residences/${slug}`} className="block px-3 py-2 text-fg-muted hover:bg-surface-2 hover:text-fg">View on site</Link>
             <Link href={`/admin/residences/${slug}/edit`} className="block px-3 py-2 text-fg-muted hover:bg-surface-2 hover:text-fg">Edit</Link>
-            <button className="block w-full text-left px-3 py-2 text-fg-muted hover:bg-surface-2 hover:text-fg">Duplicate</button>
-            <button className="block w-full text-left px-3 py-2 text-fg-muted hover:bg-surface-2 hover:text-fg">Mark as Sold</button>
-            <button className="block w-full text-left border-t border-border px-3 py-2 text-red-600 hover:bg-red-50">Archive</button>
+            <button type="button" disabled={busy} onClick={pick(onDuplicate)} className={item}>Duplicate</button>
+            {r.status !== "Sold" && (
+              <button type="button" disabled={busy} onClick={pick(onSold)} className={item}>Mark as Sold</button>
+            )}
+            <button type="button" disabled={busy} onClick={pick(onTogglePublished)} className={`${item} border-t border-border`}>
+              {r.published === false ? "Show on site" : "Hide from site"}
+            </button>
           </div>
         </>
       )}
