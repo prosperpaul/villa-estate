@@ -90,9 +90,10 @@ export default async function Home() {
             </div>
           </div>
 
-          {/* Floating search bar. A plain GET form: it opens
+          {/* Floating search bar: sits just below the hero photo (lg:mt-10) and
+              overlaps into the next section (lg:-mb-14). A plain GET form: it opens
               /residences?region=…&type=…&maxPrice=…, which the residences filter reads. */}
-          <div className="container-x relative z-20 mt-10 lg:-mb-14 lg:-mt-12">
+          <div className="container-x relative z-20 mt-10 lg:-mb-14 lg:mt-10">
             <form
               action="/residences"
               method="get"
