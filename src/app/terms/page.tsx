@@ -1,5 +1,5 @@
 import LegalPage from "@/components/LegalPage";
-import { WHATSAPP } from "@/lib/contact";
+import { EMAIL, WHATSAPP } from "@/lib/contact";
 
 export const metadata = {
   title: "Terms of use, Haven Properties",
@@ -77,7 +77,7 @@ export default function TermsPage() {
         {
           heading: "Changes and contact",
           paragraphs: [
-            `We may update these terms. The date at the top shows when they last changed. Questions? Message us on WhatsApp at ${whatsapp}.`,
+            `We may update these terms. The date at the top shows when they last changed. Questions? Email us at ${EMAIL} or message us on WhatsApp at ${whatsapp}.`,
           ],
         },
       ]}

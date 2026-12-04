@@ -2,7 +2,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import Icon from "./Icon";
 import MobileTabBar from "./MobileTabBar";
-import { WHATSAPP, OFFICES } from "@/lib/contact";
+import { EMAIL, WHATSAPP, OFFICES } from "@/lib/contact";
 
 // The one site footer. Every public page renders <Footer />.
 const cols = [
@@ -64,6 +64,10 @@ export default function Footer() {
                   {o}
                 </li>
               ))}
+              <li className="flex items-center gap-2">
+                <Icon name="mail" className="h-4 w-4 shrink-0" />
+                <a href={`mailto:${EMAIL}`} className="break-all transition-colors hover:text-brand">{EMAIL}</a>
+              </li>
             </ul>
             <a
               href={`https://wa.me/${WHATSAPP}`}

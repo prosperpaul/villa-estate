@@ -1,5 +1,5 @@
 import LegalPage from "@/components/LegalPage";
-import { OFFICES, WHATSAPP } from "@/lib/contact";
+import { EMAIL, OFFICES, WHATSAPP } from "@/lib/contact";
 
 export const metadata = {
   title: "Privacy notice, Haven Properties",
@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         {
           heading: "Who we are",
           paragraphs: [
-            `Haven Properties Limited is the data controller for personal data collected on this website. Our offices are in ${OFFICES.join(" and ")}. You can reach us on WhatsApp at ${whatsapp}.`,
+            `Haven Properties Limited is the data controller for personal data collected on this website. Our offices are in ${OFFICES.join(" and ")}. You can reach us by email at ${EMAIL} or on WhatsApp at ${whatsapp}.`,
           ],
         },
         {
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
         {
           heading: "How to make a request or complaint",
           paragraphs: [
-            `Message us on WhatsApp at ${whatsapp} or visit one of our offices. We will reply within 30 days. If you are not satisfied with our response, you can complain to the Nigeria Data Protection Commission (NDPC).`,
+            `Email us at ${EMAIL}, message us on WhatsApp at ${whatsapp}, or visit one of our offices. We will reply within 30 days. If you are not satisfied with our response, you can complain to the Nigeria Data Protection Commission (NDPC).`,
           ],
         },
         {
