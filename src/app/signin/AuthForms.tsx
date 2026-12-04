@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import Icon, { type IconName } from "@/components/Icon";
 import { signInAction } from "./actions";
@@ -106,9 +107,9 @@ export default function AuthForms({ initialTab, next }: { initialTab: Tab; next:
           <span className="mb-1 flex items-baseline justify-between">
             <span className="eyebrow">Password</span>
             {!isUp && (
-              <a href="/#contact" className="text-[12px] font-semibold tracking-[0.04em] text-brand hover:underline">
+              <Link href="/#contact" className="text-[12px] font-semibold tracking-[0.04em] text-brand hover:underline">
                 Forgot password?
-              </a>
+              </Link>
             )}
           </span>
           <span className="relative block">

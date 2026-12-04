@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   duplicateResidenceAction,
@@ -28,8 +28,14 @@ export default function AdminResidencesClient({
 }) {
   // ?q= comes from the search box in the admin top bar
   const sp = useSearchParams();
-  const [query, setQuery] = useState(sp.get("q") ?? "");
-  useEffect(() => setQuery(sp.get("q") ?? ""), [sp]);
+  const urlQuery = sp.get("q") ?? "";
+  const [query, setQuery] = useState(urlQuery);
+  // A new search from the top bar replaces the box's text (React's "adjust state on prop change" pattern)
+  const [lastUrlQuery, setLastUrlQuery] = useState(urlQuery);
+  if (urlQuery !== lastUrlQuery) {
+    setLastUrlQuery(urlQuery);
+    setQuery(urlQuery);
+  }
   const [statusFilter, setStatusFilter] = useState<"All" | "Pending" | "Available" | "Reserved" | "In Confidence" | "Sold">("All");
   const [sort, setSort] = useState<"newest" | "price-desc" | "price-asc">("newest");
   const [selected, setSelected] = useState<string[]>([]);
@@ -51,7 +57,12 @@ export default function AdminResidencesClient({
 
   // Pages of 20; any filter change goes back to page 1
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [query, statusFilter, sort]);
+  const filterKey = `${query}|${statusFilter}|${sort}`;
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey);
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey);
+    setPage(1);
+  }
   const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const pageRows = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 

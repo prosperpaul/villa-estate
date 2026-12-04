@@ -84,8 +84,8 @@ export default function Footer() {
         <div className="flex flex-col items-center justify-between gap-3 border-t border-border/80 pt-6 text-xs text-fg-muted md:flex-row">
           <p>© {new Date().getFullYear()} Haven Properties Limited. All rights reserved.</p>
           <div className="flex items-center gap-5 font-semibold">
-            <Link href="#" className="transition-colors hover:text-brand">Privacy</Link>
-            <Link href="#" className="transition-colors hover:text-brand">Terms</Link>
+            <Link href="/privacy" className="transition-colors hover:text-brand">Privacy</Link>
+            <Link href="/terms" className="transition-colors hover:text-brand">Terms</Link>
           </div>
         </div>
       </div>
