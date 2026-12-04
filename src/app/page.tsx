@@ -3,6 +3,7 @@ import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Icon, { type IconName } from "@/components/Icon";
+import HomeSearch, { type PriceOption } from "@/components/home/HomeSearch";
 import { listResidences, type Residence } from "@/lib/residences";
 import { listAgents } from "@/lib/agents-store";
 import { formatPrice, formatPriceShort } from "@/lib/format";
@@ -47,7 +48,9 @@ export default async function Home() {
   // Search dropdowns list only what exists, so a search never comes back empty by design
   const regions = [...new Set(residences.map((r) => r.location.region).filter(Boolean))].sort();
   const types = [...new Set(residences.map((r) => r.type))].sort();
-  const price = priceOptions(residences);
+  // Budget choices per location, in that location's currency ("" = any location)
+  const pricesByRegion: Record<string, PriceOption[]> = { "": priceOptions(residences) };
+  for (const r of regions) pricesByRegion[r] = priceOptions(residences.filter((x) => x.location.region === r));
 
   const popular = residences.slice(0, 3);
 
@@ -94,33 +97,7 @@ export default async function Home() {
               overlaps into the next section (lg:-mb-14). A plain GET form: it opens
               /residences?region=…&type=…&maxPrice=…, which the residences filter reads. */}
           <div className="container-x relative z-20 mt-10 lg:-mb-14 lg:mt-10">
-            <form
-              action="/residences"
-              method="get"
-              className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-3 rounded-2xl bg-sand p-4 shadow-floating sm:p-5 md:grid-cols-12"
-            >
-              <SearchSelect id="search-location" name="region" label="Location" icon="pin" className="md:col-span-3">
-                <option value="">Any location</option>
-                {regions.map((r) => (
-                  <option key={r} value={r}>{r}</option>
-                ))}
-              </SearchSelect>
-              <SearchSelect id="search-type" name="type" label="Property type" icon="home" className="md:col-span-3">
-                <option value="">Any type</option>
-                {types.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </SearchSelect>
-              <SearchSelect id="search-price" name="maxPrice" label="Price range" icon="search" className="md:col-span-4">
-                <option value="">Any price</option>
-                {price.map((p) => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
-                ))}
-              </SearchSelect>
-              <button type="submit" className="btn btn-primary w-full !py-3.5 md:col-span-2">
-                Search
-              </button>
-            </form>
+            <HomeSearch regions={regions} types={types} pricesByRegion={pricesByRegion} />
           </div>
         </section>
 
@@ -266,39 +243,11 @@ function ResidenceCard({ r, priority }: { r: Residence; priority: boolean }) {
   );
 }
 
-/* Dropdown in the shared .input style, with an icon on the right */
-function SearchSelect({
-  id,
-  name,
-  label,
-  icon,
-  className = "",
-  children,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  icon: IconName;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`relative ${className}`}>
-      <label htmlFor={id} className="sr-only">{label}</label>
-      <select id={id} name={name} defaultValue="" className="input appearance-none !border-transparent !py-3.5 pr-10 text-sm font-medium">
-        {children}
-      </select>
-      <Icon name={icon} className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" strokeWidth={2} />
-    </div>
-  );
-}
-
 /**
- * "Up to …" price choices, built from real sale prices.
- * The residences page only applies a price cap to listings in its most common
- * currency, so the options use that same currency.
+ * "Up to …" price choices, built from real sale prices in the given listings'
+ * most common currency (the residences page caps prices in that same currency).
  */
-function priceOptions(residences: Residence[]) {
+function priceOptions(residences: Residence[]): PriceOption[] {
   const counts = new Map<Residence["currency"], number>();
   for (const r of residences) counts.set(r.currency, (counts.get(r.currency) ?? 0) + 1);
   const currency = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];

@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import Icon from "./Icon";
 import MobileTabBar from "./MobileTabBar";
+import ScrollTopButton from "./ScrollTopButton";
 import { EMAIL, WHATSAPP, OFFICES } from "@/lib/contact";
 
 // The one site footer. Every public page renders <Footer />.
@@ -95,6 +96,8 @@ export default function Footer() {
       </div>
       {/* Phones: fixed bottom navigation (the extra pb-28 above keeps it off the content) */}
       <MobileTabBar />
+      {/* Every page: floating "back to top" button, appears after scrolling down */}
+      <ScrollTopButton />
     </footer>
   );
 }

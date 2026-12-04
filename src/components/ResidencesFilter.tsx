@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import PropertyCard from "./PropertyCard";
 import ListingRow from "./ListingRow";
 import ResidenceMap from "./ResidenceMap";
@@ -41,7 +41,6 @@ export default function ResidencesFilter({
   residences: Residence[];
   agents: Agent[];
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
 
@@ -52,14 +51,30 @@ export default function ResidencesFilter({
   );
   const types = useMemo(() => [ALL_TYPES, ...new Set(residences.map((r) => r.type))], [residences]);
 
-  // Most common currency. The price filter works in this currency only,
+  /* ---------- Filter state ---------- */
+  const [region, setRegion] = useState(ALL_REGIONS);
+  const [maxPrice, setMaxPrice] = useState<number | null>(null); // null = no cap
+
+  // The budget follows the chosen location: Lagos listings are in naira, so the
+  // budget shows ₦; a location priced in euros shows €. We use the most common
+  // currency among the listings in that location (or everywhere, for "All regions"),
   // because ₦45M and €45M can't be compared as plain numbers.
+  const inRegion = useMemo(
+    () => (region === ALL_REGIONS ? residences : residences.filter((r) => r.location.region === region)),
+    [residences, region],
+  );
   const currency = useMemo(() => {
     const counts = new Map<Residence["currency"], number>();
-    residences.forEach((r) => counts.set(r.currency, (counts.get(r.currency) ?? 0) + 1));
-    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "EUR";
-  }, [residences]);
-  const priced = useMemo(() => residences.filter((r) => r.currency === currency).map((r) => r.price), [residences, currency]);
+    inRegion.forEach((r) => counts.set(r.currency, (counts.get(r.currency) ?? 0) + 1));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "NGN";
+  }, [inRegion]);
+  const priced = useMemo(() => inRegion.filter((r) => r.currency === currency).map((r) => r.price), [inRegion, currency]);
+
+  // Picking a new location clears the budget, since the old amount may be in another currency
+  function chooseRegion(r: string) {
+    setRegion(r);
+    setMaxPrice(null);
+  }
   // Slider runs from the cheapest to the dearest listing in that currency
   const priceFloor = priced.length ? Math.min(...priced) : 0;
   const priceCeil = priced.length ? Math.max(...priced) : 1;
@@ -72,13 +87,10 @@ export default function ResidencesFilter({
     return residences.some((r) => r.pool) ? ["Pool", ...top.filter((f) => f !== "Pool")] : top;
   }, [residences]);
 
-  /* ---------- Filter state ---------- */
   const [intent, setIntent] = useState<Intent>("all");
-  const [region, setRegion] = useState(ALL_REGIONS);
   const [type, setType] = useState(ALL_TYPES);
   const [minBeds, setMinBeds] = useState(0);
   const [minBaths, setMinBaths] = useState(0);
-  const [maxPrice, setMaxPrice] = useState<number | null>(null); // null = no cap
   const [amenities, setAmenities] = useState<string[]>([]);
   const [sort, setSort] = useState("newest");
   const [view, setView] = useState<View>("split");
@@ -148,7 +160,7 @@ export default function ResidencesFilter({
     setMinBaths(0);
     setMaxPrice(null);
     setAmenities([]);
-    router.replace(pathname, { scroll: false });
+    window.history.replaceState(null, "", pathname);
   };
 
   // "Update" writes the current filters into the URL so the search is shareable
@@ -163,7 +175,13 @@ export default function ResidencesFilter({
     if (maxPrice !== null) p.set("maxPrice", String(maxPrice));
     if (view !== "split") p.set("view", view);
     const qs = p.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    // history.replaceState changes the address instantly without reloading the
+    // page from the server (Next.js keeps useSearchParams in sync with it), so a
+    // refresh or a shared link opens the same search
+    window.history.replaceState(null, "", `${pathname}${qs ? `?${qs}` : ""}`);
+    // The list already updates as you choose, so take the visitor to the results
+    // to show the search has been applied
+    document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   // Clicking a map pin: highlight it and scroll its listing into view
@@ -179,7 +197,7 @@ export default function ResidencesFilter({
 
   const chips = [
     intent !== "all" && { k: "intent", label: intent === "rent" ? "For rent" : intent === "buy" ? "For sale" : "Land", reset: () => setIntent("all") },
-    region !== ALL_REGIONS && { k: "region", label: region, reset: () => setRegion(ALL_REGIONS) },
+    region !== ALL_REGIONS && { k: "region", label: region, reset: () => chooseRegion(ALL_REGIONS) },
     type !== ALL_TYPES && { k: "type", label: type, reset: () => setType(ALL_TYPES) },
     minBeds > 0 && { k: "beds", label: `${minBeds}+ beds`, reset: () => setMinBeds(0) },
     minBaths > 0 && { k: "baths", label: `${minBaths}+ baths`, reset: () => setMinBaths(0) },
@@ -206,7 +224,7 @@ export default function ResidencesFilter({
               <span className="font-semibold text-fg">Residences</span>
             ) : (
               <>
-                <button type="button" onClick={() => setRegion(ALL_REGIONS)} className="hover:text-brand">Residences</button>
+                <button type="button" onClick={() => chooseRegion(ALL_REGIONS)} className="hover:text-brand">Residences</button>
                 <span className="text-border">/</span>
                 <span className="font-semibold text-fg">{region}</span>
               </>
@@ -222,7 +240,7 @@ export default function ResidencesFilter({
       {/* ============ SEARCH CONTROL STRIP ============ */}
       <section className="border-b border-border bg-surface">
         <form onSubmit={writeUrl} className="container-x grid grid-cols-1 items-end gap-3 py-5 md:grid-cols-2 lg:grid-cols-12">
-          <StripSelect className="lg:col-span-4" label="Location" icon="pin" value={region} options={regions} onChange={setRegion} />
+          <StripSelect className="lg:col-span-4" label="Location" icon="pin" value={region} options={regions} onChange={chooseRegion} />
           <StripSelect className="lg:col-span-3" label="Property type" value={type} options={types} onChange={setType} />
           <StripSelect
             className="lg:col-span-2"
@@ -243,13 +261,13 @@ export default function ResidencesFilter({
             }}
           />
           <button type="submit" className="btn btn-primary !py-2.5 lg:col-span-1">
-            Update
+            Search
           </button>
         </form>
       </section>
 
       {/* ============ HEADER, VIEW SWITCH, SORT, ACTIVE CHIPS ============ */}
-      <section className="border-b border-border bg-bg">
+      <section id="results" className="scroll-mt-20 border-b border-border bg-bg">
         <div className="container-x py-10">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
@@ -341,7 +359,7 @@ export default function ResidencesFilter({
                   <button
                     key={r}
                     type="button"
-                    onClick={() => setRegion(r)}
+                    onClick={() => chooseRegion(r)}
                     className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-[12px] font-medium tracking-[0.06em] transition-colors ${
                       region === r ? "border-fg bg-fg text-bg" : "border-border bg-surface text-fg hover:bg-sand"
                     }`}
@@ -513,12 +531,13 @@ export default function ResidencesFilter({
 
 // Budget presets: four even steps between the cheapest and dearest listing
 function budgetSteps(min: number, max: number) {
-  if (max <= min) return [];
   const round = (n: number) => {
     const mag = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
     return Math.ceil(n / mag) * mag;
   };
-  return [0.25, 0.5, 0.75].map((f) => round(min + (max - min) * f));
+  // One listing (or all the same price): offer a single "Up to" at that price
+  if (max <= min) return max > 0 ? [round(max)] : [];
+  return [...new Set([0.25, 0.5, 0.75].map((f) => round(min + (max - min) * f)))];
 }
 
 function StripSelect({
