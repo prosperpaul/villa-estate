@@ -33,6 +33,13 @@ export default function Nav({ transparent = false }: { transparent?: boolean }) 
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [user, setUser] = useState<SessionUser>(null);
+  // True once the page is scrolled: the header then gets a soft shadow to sit above the content
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const { count } = useFavorites();
 
   // Ask NextAuth who is signed in. Doing it in the browser keeps pages static and fast.
@@ -50,7 +57,11 @@ export default function Nav({ transparent = false }: { transparent?: boolean }) 
   const isStudio = !!user?.role && STUDIO_ROLES.includes(user.role);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-bg/95 backdrop-blur-sm">
+    <header
+      className={`fixed inset-x-0 top-0 z-50 border-b border-border bg-bg/95 backdrop-blur-sm transition-shadow duration-300 ${
+        scrolled ? "shadow-[0_6px_20px_-12px_rgba(22,20,18,0.25)]" : ""
+      }`}
+    >
       <div className="container-x flex h-20 items-center justify-between gap-6">
         <Logo />
 
@@ -120,7 +131,7 @@ export default function Nav({ transparent = false }: { transparent?: boolean }) 
 
       {/* Phone/tablet menu */}
       {open && (
-        <nav aria-label="Primary" className="border-t border-border bg-bg lg:hidden">
+        <nav aria-label="Primary" className="menu-in border-t border-border bg-bg lg:hidden">
           <ul className="container-x flex flex-col py-2">
             {links.map((l) => {
               const active = isActive(pathname, l.href);

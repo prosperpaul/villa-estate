@@ -4,9 +4,9 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 
 export const metadata = {
-  title: "About — Vila Estate",
+  title: "About us, Haven Properties",
   description:
-    "A small international office representing the Mediterranean's most considered homes. Quietly sourced, carefully kept.",
+    "Haven Properties helps people buy, rent and sell verified homes and land across Nigeria, with offices in Lagos and Abuja.",
 };
 
 export default function AboutPage() {
@@ -65,7 +65,7 @@ export default function AboutPage() {
         </section>
 
         {/* STORY */}
-        <section className="container-x py-16 md:py-24">
+        <section data-reveal className="container-x py-16 md:py-24">
           <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-16">
             <div className="md:col-span-5">
               <span className="text-[11px] font-medium uppercase tracking-wider text-brand">
@@ -101,7 +101,7 @@ export default function AboutPage() {
         </section>
 
         {/* PRINCIPLES */}
-        <section className="border-y border-border bg-surface-2">
+        <section data-reveal className="border-y border-border bg-surface-2">
           <div className="container-x py-16 md:py-24">
             <div className="max-w-2xl">
               <span className="text-[11px] font-medium uppercase tracking-wider text-brand">
@@ -140,7 +140,7 @@ export default function AboutPage() {
         </section>
 
         {/* STATS */}
-        <section className="container-x py-16 md:py-20">
+        <section data-reveal className="container-x py-16 md:py-20">
           <div className="grid grid-cols-2 gap-y-8 md:grid-cols-4">
             <Stat n="8" label="Active residences" />
             <Stat n="€135M" label="Curated portfolio" />
@@ -150,7 +150,7 @@ export default function AboutPage() {
         </section>
 
         {/* TEAM BRIDGE */}
-        <section className="border-y border-border bg-surface-2">
+        <section data-reveal className="border-y border-border bg-surface-2">
           <div className="container-x py-16 md:py-20">
             <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-center md:gap-16">
               <div className="md:col-span-7">

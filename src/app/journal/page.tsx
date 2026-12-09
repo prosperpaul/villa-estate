@@ -5,8 +5,8 @@ import Footer from "@/components/Footer";
 import { listArticles } from "@/lib/articles-store";
 
 export const metadata = {
-  title: "Journal — Vila Estate",
-  description: "Field notes, architects in conversation, and the occasional letter.",
+  title: "Journal, Haven Properties",
+  description: "Guides, market notes and advice on buying, renting and owning property, from the Haven team.",
 };
 
 export default async function JournalPage() {
@@ -36,7 +36,7 @@ export default async function JournalPage() {
 
         {/* Lead article */}
         {lead && (
-          <section className="container-x py-16">
+          <section data-reveal className="container-x py-16">
             <Link href={`/journal/${lead.slug}`} className="group grid grid-cols-1 gap-10 lg:grid-cols-12">
               <div className="photo relative aspect-[5/4] overflow-hidden rounded-3xl lg:col-span-7">
                 <Image src={lead.cover} alt={lead.title} fill sizes="(min-width:1024px) 58vw, 100vw" className="object-cover" />
@@ -64,7 +64,7 @@ export default async function JournalPage() {
         )}
 
         {/* Article grid */}
-        <section className="border-t border-border bg-surface-2">
+        <section data-reveal className="border-t border-border bg-surface-2">
           <div className="container-x py-16 md:py-20">
             <h2 className="font-display text-3xl tracking-tight">More from the journal</h2>
             <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3">

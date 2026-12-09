@@ -21,7 +21,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const a = await getAgent(slug);
   if (!a) return { title: "Agent not found, Haven Properties" };
-  return { title: `${a.name}, ${a.role}, Haven Properties`, description: a.bio[0] };
+  return {
+    title: `${a.name}, ${a.role}, Haven Properties`,
+    description: a.bio[0],
+    alternates: { canonical: `/agents/${a.slug}` },
+    openGraph: a.photo ? { images: [{ url: a.photo, alt: a.name }] } : undefined,
+  };
 }
 
 export default async function AgentPage({ params }: Props) {

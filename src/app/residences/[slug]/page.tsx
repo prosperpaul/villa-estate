@@ -23,9 +23,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const r = await getResidence(slug);
   if (!r) return { title: "Residence not found, Haven Properties" };
+  const title = `${r.name}, ${r.location.town}, Haven Properties`;
+  const description = r.tagline || r.abstract;
   return {
-    title: `${r.name}, ${r.location.town}, Haven Properties`,
-    description: r.tagline || r.abstract,
+    title,
+    description,
+    alternates: { canonical: `/residences/${r.slug}` },
+    // Sharing this listing on WhatsApp shows its own cover photo, name and tagline
+    openGraph: {
+      title,
+      description,
+      images: r.cover ? [{ url: r.cover, alt: r.name }] : undefined,
+    },
   };
 }
 
@@ -278,7 +287,7 @@ export default async function ResidencePage({ params }: Props) {
 
             {/* Video tour (optional) */}
             {r.videoUrl && (
-              <section id="tour" className="scroll-mt-24">
+              <section data-reveal id="tour" className="scroll-mt-24">
                 <Chapter label={ch("tour")} title="Cinematic tour" />
                 <VideoTour url={r.videoUrl} poster={r.cover} title={r.name} />
               </section>
@@ -287,7 +296,7 @@ export default async function ResidencePage({ params }: Props) {
             {/* Payment structures */}
             {/* Vendor payment schedule + statutory fees (optional) */}
             {(plans.length > 0 || fees.length > 0) && (
-              <section>
+              <section data-reveal>
                 <Chapter label={ch("plans")} title="Payment schedule" />
                 {plans.length > 0 && (
                   <>
@@ -342,7 +351,7 @@ export default async function ResidencePage({ params }: Props) {
 
             {/* Questions before conveyance (optional) */}
             {faqs.length > 0 && (
-              <section>
+              <section data-reveal>
                 <Chapter label={ch("faq")} title="Questions to ask before conveyance" />
                 <p className="-mt-2 pb-5 text-fg-muted">
                   Our legal desk has answered the questions that matter most for this residence.
@@ -363,7 +372,7 @@ export default async function ResidencePage({ params }: Props) {
 
             {/* Specification register */}
             {r.features?.length > 0 && (
-              <section>
+              <section data-reveal>
                 <Chapter label={ch("register")} title="Specification register" />
                 <ul className="grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-10">
                   {r.features.map((f) => (
@@ -377,7 +386,7 @@ export default async function ResidencePage({ params }: Props) {
             )}
 
             {/* Environs + map */}
-            <section id="location" className="scroll-mt-24">
+            <section data-reveal id="location" className="scroll-mt-24">
               <Chapter label={ch("location")} title={`Environs: ${r.location.town}`} />
               {nearby.length > 0 && (
                 <ul className="mb-5 grid grid-cols-2 border-l border-t border-border sm:grid-cols-4">
@@ -463,7 +472,7 @@ export default async function ResidencePage({ params }: Props) {
 
         {/* ============ COMPARABLES ============ */}
         {similar.length > 0 && (
-          <section className="border-t border-border bg-surface py-[4.5rem]">
+          <section data-reveal className="border-t border-border bg-surface py-[4.5rem]">
             <div className="container-x">
               <div className="flex flex-col justify-between gap-3 pb-10 md:flex-row md:items-end">
                 <div>

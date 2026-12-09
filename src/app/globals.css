@@ -7,6 +7,7 @@
    re-skins the whole site at once.
    ========================================================= */
 :root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* Surfaces */
   --bg: #f6f1e9;          /* Warm cream, the page canvas */
   --surface: #fbf7f1;     /* slightly lifted cream: panels, inputs, cards */
@@ -200,8 +201,8 @@ body {
 /* Older helper names, now mapped to the soft shadow system */
 .shadow-soft { box-shadow: var(--shadow-card); }
 .shadow-soft-lg { box-shadow: var(--shadow-floating); }
-.lift { transition: transform 200ms ease; }
-.lift:hover { transform: translateY(-4px); }
+.lift { transition: transform 300ms var(--ease-out), box-shadow 300ms var(--ease-out); }
+.lift:hover { transform: translateY(-4px); box-shadow: var(--shadow-floating); }
 
 /* Hairline rule */
 .hairline { border-color: var(--border); }
@@ -242,9 +243,12 @@ input[type="radio"] { accent-color: var(--brand); }
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease;
   white-space: nowrap;
 }
+/* A tiny press-in when tapped, so every button feels responsive */
+.btn:active { transform: translateY(1px) scale(0.99); }
+.btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .btn-primary {
   background: var(--brand);
   color: var(--bg);
@@ -328,6 +332,51 @@ input[type="range"]::-moz-range-thumb {
   border: 0;
   border-radius: 50%;
 }
+
+/* ---------- Motion ----------
+   Kept small and calm. Everything here switches off for people who set
+   "reduce motion" on their device (see the media query at the bottom). */
+
+/* Page change: the new page's content fades up a few pixels.
+   Only public pages (their <main> sits right inside <body>); admin is left alone.
+   "backwards" means the transform is dropped once the animation ends, so it
+   can't affect position: fixed/sticky elements inside the page. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+body > main { animation: page-in 500ms var(--ease-out) backwards; }
+
+/* Entrance on page load (home hero). Pure CSS, so it plays the moment the page
+   appears. Stagger items with style={{ "--enter-delay": "150ms" }} */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(28px); }
+}
+.enter { animation: enter 900ms var(--ease-out) backwards; animation-delay: var(--enter-delay, 0ms); }
+/* Photos: fade in while settling from a slight zoom */
+@keyframes enter-zoom {
+  from { opacity: 0; transform: scale(1.08); }
+}
+.enter-zoom { animation: enter-zoom 1400ms var(--ease-out) backwards; animation-delay: var(--enter-delay, 0ms); }
+
+/* Fade-up on scroll. Add data-reveal to an element; components/RevealOnScroll
+   marks it data-shown when it scrolls into view. Elements only start hidden
+   once that script is running (html.reveal-ready), so the content is always
+   readable without JavaScript and for search engines.
+   Optional stagger: style={{ "--reveal-delay": "120ms" }} */
+[data-reveal] {
+  transition: opacity 900ms var(--ease-out), transform 900ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+html.reveal-ready [data-reveal]:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(40px);
+}
+
+/* Phone menu drops down instead of popping in */
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+.menu-in { animation: menu-in 220ms var(--ease-out) backwards; }
 
 } /* end @layer components */
 

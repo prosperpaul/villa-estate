@@ -34,7 +34,7 @@ export default function PropertyCard({
   return (
     <Link
       href={`/residences/${r.slug}`}
-      className={`group flex h-full overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-brand/50 ${
+      className={`group flex h-full overflow-hidden rounded-lg border border-border bg-surface transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-brand/50 hover:shadow-floating ${
         wide ? "flex-col md:flex-row" : "flex-col"
       }`}
     >

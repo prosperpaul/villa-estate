@@ -4,6 +4,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import Icon, { type IconName } from "@/components/Icon";
 import HomeSearch, { type PriceOption } from "@/components/home/HomeSearch";
+import CountUp from "@/components/CountUp";
 import { listResidences, type Residence } from "@/lib/residences";
 import { listAgents } from "@/lib/agents-store";
 import { formatPrice, formatPriceShort } from "@/lib/format";
@@ -64,22 +65,22 @@ export default async function Home() {
           <div className="container-x">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
               <div className="space-y-6 lg:col-span-5">
-                <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-fg sm:text-5xl lg:text-[3.6rem]">
+                <h1 style={{ "--enter-delay": "0ms" } as React.CSSProperties} className="enter text-4xl font-extrabold leading-[1.1] tracking-tight text-fg sm:text-5xl lg:text-[3.6rem]">
                   Find Your
                   <br />
                   Dream Home
                 </h1>
-                <p className="max-w-md text-base leading-relaxed text-fg-muted sm:text-lg">
+                <p style={{ "--enter-delay": "150ms" } as React.CSSProperties} className="enter max-w-md text-base leading-relaxed text-fg-muted sm:text-lg">
                   Explore our curated selection of verified Nigerian properties tailored to your
                   lifestyle in Lagos, Abuja, and beyond.
                 </p>
-                <Link href="/residences?intent=buy" className="btn btn-primary !px-8 !py-3.5">
+                <Link href="/residences?intent=buy" style={{ "--enter-delay": "300ms" } as React.CSSProperties} className="enter btn btn-primary !px-8 !py-3.5">
                   Buy Home
                 </Link>
               </div>
 
               <div className="lg:col-span-7">
-                <div className="relative h-[300px] overflow-hidden rounded-3xl shadow-floating sm:h-[440px] lg:-mr-6 lg:h-[520px]">
+                <div style={{ "--enter-delay": "100ms" } as React.CSSProperties} className="enter-zoom relative h-[300px] overflow-hidden rounded-3xl shadow-floating sm:h-[440px] lg:-mr-6 lg:h-[520px]">
                   <Image
                     src="/haven/hero.jpg"
                     alt="Modern villa with timber louvres, tropical garden and pool"
@@ -96,7 +97,7 @@ export default async function Home() {
           {/* Floating search bar: sits just below the hero photo (lg:mt-10) and
               overlaps into the next section (lg:-mb-14). A plain GET form: it opens
               /residences?region=…&type=…&maxPrice=…, which the residences filter reads. */}
-          <div className="container-x relative z-20 mt-10 lg:-mb-14 lg:mt-10">
+          <div style={{ "--enter-delay": "450ms" } as React.CSSProperties} className="enter container-x relative z-20 mt-10 lg:-mb-14 lg:mt-10">
             <HomeSearch regions={regions} types={types} pricesByRegion={pricesByRegion} />
           </div>
         </section>
@@ -129,7 +130,7 @@ export default async function Home() {
               <div className="grid grid-cols-3 gap-6 border-t border-border pt-5">
                 {stats.map((s) => (
                   <div key={s.label}>
-                    <p className="text-3xl font-extrabold text-brand sm:text-4xl">{s.n.toLocaleString("en-NG")}</p>
+                    <p className="text-3xl font-extrabold text-brand sm:text-4xl"><CountUp value={s.n} /></p>
                     <p className="mt-1 text-xs font-medium text-fg-muted sm:text-sm">{s.label}</p>
                   </div>
                 ))}
@@ -146,8 +147,13 @@ export default async function Home() {
               body="Elevating Nigerian real estate with verified documentation, transparent Naira pricing, and trusted local expertise."
             />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {features.map((f) => (
-                <div key={f.title} className="card card-tan space-y-4 p-8 shadow-none">
+              {features.map((f, i) => (
+                <div
+                  key={f.title}
+                  data-reveal
+                  style={{ "--reveal-delay": `${i * 120}ms` } as React.CSSProperties}
+                  className="card card-tan space-y-4 p-8 shadow-none"
+                >
                   <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface shadow-sm">
                     <Icon
                       name={f.icon}
@@ -172,7 +178,9 @@ export default async function Home() {
             ) : (
               <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
                 {popular.map((r, i) => (
-                  <ResidenceCard key={r.slug} r={r} priority={i === 0} />
+                  <div key={r.slug} data-reveal style={{ "--reveal-delay": `${i * 120}ms` } as React.CSSProperties}>
+                    <ResidenceCard r={r} priority={i === 0} />
+                  </div>
                 ))}
               </div>
             )}
@@ -192,7 +200,7 @@ export default async function Home() {
 
 function SectionTitle({ title, body }: { title: string; body?: string }) {
   return (
-    <div className="mx-auto mb-12 max-w-2xl space-y-3 text-center">
+    <div data-reveal className="mx-auto mb-12 max-w-2xl space-y-3 text-center">
       <h2 className="headline-lg text-fg">{title}</h2>
       {body && <p className="text-fg-muted">{body}</p>}
     </div>
@@ -204,10 +212,10 @@ function ResidenceCard({ r, priority }: { r: Residence; priority: boolean }) {
   const land = isLand(r);
   const place = [r.location.town, r.location.region].filter(Boolean).join(", ");
   return (
-    <article className="card lift flex flex-col">
-      <div className="relative h-56 bg-sand">
+    <article className="card lift group flex h-full flex-col">
+      <div className="relative h-56 overflow-hidden bg-sand">
         {r.cover && (
-          <Image src={r.cover} alt={r.name} fill priority={priority} sizes="(min-width:768px) 33vw, 100vw" className="object-cover" />
+          <Image src={r.cover} alt={r.name} fill priority={priority} sizes="(min-width:768px) 33vw, 100vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
         )}
       </div>
       <div className="flex flex-1 flex-col justify-between gap-5 p-6">

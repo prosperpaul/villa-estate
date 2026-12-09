@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +10,18 @@ import { listAgents } from "@/lib/agents-store";
 
 export async function generateStaticParams() {
   return (await listArticles()).map((a) => ({ slug: a.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const a = await getArticle(slug);
+  if (!a) return { title: "Article not found, Haven Properties" };
+  return {
+    title: `${a.title}, Haven Properties`,
+    description: a.dek,
+    alternates: { canonical: `/journal/${a.slug}` },
+    openGraph: { type: "article", title: a.title, description: a.dek, images: [{ url: a.cover, alt: a.title }] },
+  };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -106,7 +119,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   {isLastPara && (
                     <div className="mt-14 border-t border-border pt-6 text-sm text-fg-muted">
                       <div className="font-medium text-fg">{a.author}</div>
-                      <div className="text-xs">{a.authorRole}, Vila Estate · {a.date}</div>
+                      <div className="text-xs">{a.authorRole}, Haven Properties · {a.date}</div>
                     </div>
                   )}
                 </div>
