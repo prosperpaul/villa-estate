@@ -13,7 +13,7 @@ export default function AffordabilityTabs({ initialTab = "mortgage", initialPric
 
   return (
     <>
-      <div role="tablist" aria-label="Calculator" className="flex gap-8 border-b border-border">
+      <div role="tablist" aria-label="Calculator" className="flex gap-5 border-b border-border sm:gap-8">
         {([
           ["mortgage", "Mortgage simulator", "Buying"],
           ["rent", "Rent affordability", "Renting"],
@@ -29,7 +29,7 @@ export default function AffordabilityTabs({ initialTab = "mortgage", initialPric
             }`}
           >
             {label}
-            <span className="badge !px-2 !py-0.5 !text-[10px]">{tag}</span>
+            <span className="badge hidden !px-2 !py-0.5 !text-[10px] sm:inline-flex">{tag}</span>
           </button>
         ))}
       </div>

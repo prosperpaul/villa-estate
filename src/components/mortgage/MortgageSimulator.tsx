@@ -172,9 +172,11 @@ export default function MortgageSimulator({ initialPrice = 65_000_000 }: { initi
           </p>
           <p className="text-[12px] text-fg-muted">Principal and interest over {years * 12} monthly repayments.</p>
 
-          <div className="mt-5 flex items-center gap-5 border-t border-fg/10 pt-5">
+          {/* flex-wrap + min width: on the narrowest phones the figures drop below the
+              chart instead of squeezing past the screen edge */}
+          <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-fg/10 pt-5">
             <Donut share={interestShare} />
-            <dl className="flex-1 space-y-1.5 text-[13px]">
+            <dl className="min-w-[180px] flex-1 space-y-1.5 text-[13px]">
               <Line dot="bg-fg" k="Amount borrowed" v={naira(calc.principal)} />
               <Line dot="bg-brand" k="Total interest" v={naira(calc.interest)} accent />
               <Line k="Total repaid" v={naira(calc.total)} muted />

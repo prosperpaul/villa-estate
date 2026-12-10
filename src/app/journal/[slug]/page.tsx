@@ -40,7 +40,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           <header className="container-x pt-12 pb-10 max-w-4xl">
             <Link
               href="/journal"
-              className="inline-flex items-center gap-2 text-sm text-fg-muted hover:text-fg"
+              className="inline-flex items-center gap-2 py-2 text-sm text-fg-muted hover:text-fg"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <path d="M15 6l-6 6 6 6" />

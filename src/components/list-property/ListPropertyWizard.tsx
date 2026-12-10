@@ -406,10 +406,10 @@ export default function ListPropertyWizard() {
                 className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-fg-muted hover:text-fg disabled:invisible">
                 ← Back
               </button>
-              <div className="flex gap-2">
-                <span className="btn bg-sand/70 text-fg-muted !cursor-default text-[12px]">{loaded ? savedLabel.replace("Draft saved", "Saved") : "…"}</span>
+              <div className="flex min-w-0 flex-1 justify-end gap-2">
+                <span className="btn hidden bg-sand/70 sm:inline-flex text-fg-muted !cursor-default text-[12px]">{loaded ? savedLabel.replace("Draft saved", "Saved") : "…"}</span>
                 {step < STEPS.length - 1 ? (
-                  <button type="button" onClick={next} className="btn btn-primary">
+                  <button type="button" onClick={next} className="btn btn-primary min-w-0 !whitespace-normal text-center">
                     Save & continue to {STEPS[step + 1].title.toLowerCase()} →
                   </button>
                 ) : (

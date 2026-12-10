@@ -22,7 +22,7 @@ export default async function JournalPage() {
             <span className="text-[11px] font-medium uppercase tracking-wider text-brand">
               The journal
             </span>
-            <h1 className="mt-3 font-display text-5xl tracking-tight md:text-6xl">
+            <h1 className="mt-3 font-display text-4xl tracking-tight sm:text-5xl md:text-6xl">
               Field notes &
               <br />
               <span className="italic">conversations.</span>

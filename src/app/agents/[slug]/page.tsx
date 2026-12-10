@@ -56,7 +56,7 @@ export default async function AgentPage({ params }: Props) {
       <Nav />
       <main className="pt-20">
         <div className="container-x pt-6">
-          <Link href="/agents" className="eyebrow inline-flex items-center gap-1.5 hover:!text-brand">
+          <Link href="/agents" className="eyebrow inline-flex items-center gap-1.5 py-2 hover:!text-brand">
             <span aria-hidden>←</span> All advisors
           </Link>
         </div>
@@ -133,7 +133,7 @@ export default async function AgentPage({ params }: Props) {
               <span className="eyebrow mb-2 mt-6 block">Focus areas</span>
               <div className="flex flex-wrap gap-2">
                 {a.expertise.map((e) => (
-                  <Link key={e} href={`/residences?region=${encodeURIComponent(e)}`} className="badge !normal-case !tracking-[0.02em] hover:!text-brand">
+                  <Link key={e} href={`/residences?region=${encodeURIComponent(e)}`} className="badge !normal-case !py-1.5 !tracking-[0.02em] hover:!text-brand">
                     {e}
                   </Link>
                 ))}
