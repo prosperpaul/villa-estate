@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/Photo";
 import Link from "next/link";
 import type { Residence } from "@/lib/residences";
 import { formatPrice } from "@/lib/format";

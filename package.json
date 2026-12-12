@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/make-blur.mjs && next build",
+    "blur": "node scripts/make-blur.mjs",
     "start": "next start",
     "lint": "eslint ."
   },
@@ -26,6 +27,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.2.3",
+    "sharp": "0.34.5",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

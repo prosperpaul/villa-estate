@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/Photo";
 import { useState } from "react";
 
 // Work out how to play a link: YouTube/Vimeo get an iframe, anything else a <video>.

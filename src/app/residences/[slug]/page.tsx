@@ -18,6 +18,16 @@ import { formatArea, formatCoords, formatPrice } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Build every published listing's page ahead of time, so it opens instantly
+// instead of being rendered on each visit. Listings added later are built on
+// their first visit, then kept. Admin saves refresh a listing's page straight
+// away (revalidatePath in residences-actions.ts); the hourly refresh below
+// also keeps the "similar homes" section up to date.
+export async function generateStaticParams() {
+  return (await listResidences()).map((r) => ({ slug: r.slug }));
+}
+export const revalidate = 3600;
+
 // Each residence gets its own browser-tab title and search snippet
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

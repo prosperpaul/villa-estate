@@ -9,10 +9,11 @@ if (!uri) {
 /**
  * Atlas "mongodb+srv://" addresses need an SRV lookup. Some home/ISP routers
  * can't answer those, so locally the cluster looks like it doesn't exist
- * (querySrv ENOTFOUND). In dev only, ask Google / Cloudflare DNS instead.
- * Vercel's DNS works fine, so production is untouched.
+ * (querySrv ENOTFOUND / ECONNREFUSED). Anywhere except Vercel (your own
+ * computer, in dev or a local production build), ask Google / Cloudflare DNS
+ * instead. Vercel sets VERCEL=1 and its DNS works fine, so the live site is untouched.
  */
-if (process.env.NODE_ENV === "development") {
+if (!process.env.VERCEL) {
   dns.setServers(["8.8.8.8", "1.1.1.1"]);
 }
 

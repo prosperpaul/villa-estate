@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/Photo";
 import { redirect } from "next/navigation";
 import Logo from "@/components/Logo";
 import { getSession, isStudio } from "@/lib/auth";

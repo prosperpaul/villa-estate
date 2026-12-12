@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/Photo";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { submitInquiryAction } from "@/lib/inquiries";
 import Icon, { type IconName } from "./Icon";
